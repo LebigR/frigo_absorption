@@ -1,0 +1,190 @@
+"""
+Écran « Hypothèses de modélisation » : affiché après la présentation et
+réaffichable avec le bouton « 📐 Hypothèses ».
+
+Chaque hypothèse = (énoncé, justification ou vérification, origine).
+Origine : "rapport" = hypothèse du rapport du groupe ; "simu" = ajoutée par le
+simulateur (choix supplémentaire pour traiter N bières, l'optimisation, etc.).
+"""
+import streamlit as st
+
+import intro
+
+ETAPES = [
+    dict(
+        titre="🍺 Hypothèses — Refroidissement de la bière",
+        intro="Modèle « à constante localisée » : chaque bière est un bloc à température "
+              "uniforme qui échange avec l'air de l'enceinte par convection naturelle.",
+        items=[
+            ("Bière assimilée à de l'eau",
+             "ρ = 1000 kg/m³, c_p = 4180 J/(kg·K), λ_b = 0,6 W/(m·K).", "rapport"),
+            ("Contenant = cylindre de diamètre D = 6,6 cm, entièrement entouré d'air",
+             "Diamètre standard d'une canette. Les deux disques échangent aussi : "
+             "S = 4V₁/D + πD²/2 et H = 4V₁/(πD²). Même géométrie pour la bouteille.",
+             "rapport"),
+            ("Bière et contenant forment un seul ensemble à la même température",
+             "Capacité C = (m·c_p)_bière + (m·c_p)_contenant. ✅ Vérifié : la résistance "
+             "de la paroi (e/λ)·h reste inférieure à 5 % de celle de l'air.", "rapport"),
+            ("Température uniforme dans la bière",
+             "✅ Vérifié par le nombre de Biot : Bi = h·(V₁/S)/λ_b ≈ 0,08 < 0,1. "
+             "Valable tant que T_ef ≥ −5 °C environ (h < 4,9 W/(m²·K)).", "rapport"),
+            ("Air de l'enceinte à température uniforme T_ef",
+             "L'air entoure toutes les bières à la même température.", "rapport"),
+            ("Convection naturelle, air au repos : cylindre vertical (Churchill et Chu)",
+             "Longueur caractéristique = hauteur H de la canette. ✅ Régime laminaire : "
+             "Ra ≈ 7·10⁵ < 10⁹.", "rapport"),
+            ("Propriétés de l'air prises à T_film ≈ 5 °C",
+             "ν = 1,394·10⁻⁵ m²/s, α = 1,962·10⁻⁵ m²/s, λ_air = 0,0245 W/(m·K), "
+             "Pr = 0,713. Faible variation entre 0 et 13 °C.", "rapport"),
+            ("Rayonnement négligé (enceinte cloisonnée)",
+             "Bières et parois sont à des températures proches.", "rapport"),
+            ("Seule la convection de l'air limite l'échange",
+             "Sa résistance est très grande devant celles de la bière et du contenant.",
+             "rapport"),
+            ("Températures : T₀ = 13 °C au départ, cible T_f = 6 °C",
+             "Valeurs par défaut, modifiables dans la barre latérale.", "rapport"),
+        ],
+    ),
+    dict(
+        titre="❄️ Hypothèses — Enceinte du frigo",
+        intro="On cherche la température d'équilibre de l'air et le temps de mise en froid "
+              "de l'enceinte, en fonction du volume V et de la température du tube.",
+        items=[
+            ("Enceinte cubique de volume V",
+             "Arête a = V^(1/3), S_froide = 5·V^(2/3), S_porte = V^(2/3).", "rapport"),
+            ("Paroi : tôle d'alu 1 mm + tubes cuivre soudés, isolant PU 45 mm derrière",
+             "Les tubes sont parcourus par l'eau refroidie par le cycle à absorption. "
+             "5 faces sont refroidies, la porte est seulement isolée.", "rapport"),
+            ("Air de l'enceinte à température uniforme T",
+             "Air bien mélangé par la convection naturelle.", "rapport"),
+            ("Température de l'eau des tubes constante = T_tube",
+             "Le cycle à absorption n'est pas modélisé : il impose T_tube. Épaisseur du "
+             "tube négligée (D_i = D_e = D).", "rapport"),
+            ("Tôle refroidie par conduction directe vers les tubes",
+             "Entre deux tubes, la tôle se comporte comme une ailette de demi-largeur "
+             "l = (s − D)/2, avec un pas s = 80 mm.", "rapport"),
+            ("Paroi quasi isotherme : U_f ≈ h_int",
+             "Le rapport prend η = 1 et néglige la résistance de l'eau. Le simulateur garde "
+             "le modèle complet (η et R_eau). ✅ L'écart n'est que d'environ 4 %, ce qui "
+             "valide la simplification.", "rapport"),
+            ("Eau en écoulement laminaire établi : Nu = 3,66",
+             "h_eau ≈ 210 W/(m²·K) ≫ h_int ≈ 3 W/(m²·K).", "rapport"),
+            ("Convection naturelle air/paroi : h_int = 1,42·(ΔT_ref/H)^(1/4)",
+             "Corrélation simplifiée pour l'air, paroi verticale de hauteur H = a. ΔT_ref "
+             "(non défini dans le rapport) = moyenne des écarts air/tube au début et à la "
+             "fin de la mise en froid.", "simu"),
+            ("Porte : convection intérieure + conduction PU + convection extérieure",
+             "1/K = 1/h_int + e_isol/λ_isol + 1/h_ext avec h_ext = 10 W/(m²·K), "
+             "d'où K ≈ 0,45 à 0,5 W/(m²·K).", "rapport"),
+            ("Pertes à travers l'isolant des 5 faces froides négligées",
+             "Elles sont absorbées par les tubes sans réchauffer l'air. Le simulateur les "
+             "calcule seulement pour estimer la puissance froid.", "rapport"),
+            ("Seule l'inertie de l'air compte pour la mise en froid",
+             "Inertie de la tôle et des clayettes négligée, d'où une mise en froid très "
+             "rapide de l'enceinte vide : c'est une limite du modèle.", "rapport"),
+            ("T_amb = 20 °C = température initiale de l'air", "", "rapport"),
+        ],
+    ),
+    dict(
+        titre="➕ Hypothèses ajoutées par le simulateur",
+        intro="Pour aller plus loin que le rapport (plusieurs bières, choix du "
+              "contenant), le simulateur ajoute les hypothèses suivantes.",
+        items=[
+            ("Plusieurs bières : air en équilibre instantané",
+             "L'air a une inertie négligeable : il s'équilibre à chaque instant entre les "
+             "bières et les parois. Deux résistances en série : 1/(N·h·S) et 1/G_fr, d'où "
+             "τ = τ_conv + N·C/G_fr. ✅ Inertie de l'air < 10 % de celle des bières.",
+             "simu"),
+            ("Le volume total N × 33 cL n'entre pas dans H et S",
+             "Chaque bière garde sa géométrie de canette ; N agit via le réchauffement de "
+             "l'air. Avec une seule bière et G_fr grand, on retrouve la formule du rapport.",
+             "simu"),
+            ("Deux contenants comparés : canette alu ou bouteille verre",
+             "Alu : 10 g, c_p = 903 J/(kg·K). Verre : 220 g, c_p = 750 J/(kg·K). Seule la "
+             "capacité thermique C change.", "simu"),
+            ("Taux de remplissage de l'enceinte ≤ 50 %",
+             "Il doit rester de l'air autour des bières pour la convection naturelle.",
+             "simu"),
+            ("Pas de thermostat",
+             "L'air tend vers T_eq (inférieure à T_f) : la cible 6 °C est un seuil atteint "
+             "au temps t, pas une consigne. Si T_eq ≥ T_f, la cible n'est pas atteignable.",
+             "simu"),
+            ("Pas d'ouverture de porte, bières sans contact avec les parois",
+             "Pas d'apport d'air chaud ni de conduction par les clayettes.", "simu"),
+            ("Pas des tubes fixé à s = 80 mm",
+             "✅ U_f ≥ 95 % de h_int sur toute la plage de volumes. Faire varier s de 60 à "
+             "100 mm change le temps de moins de 1 %.", "simu"),
+        ],
+    ),
+    dict(
+        titre="🎯 Hypothèses de l'optimisation",
+        intro="L'onglet Optimisation cherche le frigo le plus compact qui refroidit les "
+              "bières dans le temps visé, puis le diamètre de tube adapté.",
+        items=[
+            ("Volume cherché entre V_min et V_max",
+             "V_min = N·V₁/50 % (remplissage maximal), V_max = 634 L (taille d'un frigo "
+             "américain, ex. Samsung RS68). Balayage de 200 volumes.", "simu"),
+            ("Critère : le plus petit volume tel que t ≤ t_visé",
+             "Un volume plus grand refroidit toujours un peu plus vite. Le plus petit qui "
+             "convient est donc le plus économique.", "simu"),
+            ("Le diamètre est choisi sur des critères hydrauliques",
+             "Son effet thermique est négligeable (rapport). Diamètres normalisés de 4 à "
+             "22 mm ; on retient le plus petit qui respecte les contraintes.", "simu"),
+            ("Débit d'eau dimensionné sur la puissance maximale",
+             "Au démarrage, bières à T₀, plus le flux à travers l'isolant, avec un "
+             "échauffement de l'eau ΔT_eau ≤ 1 K.", "simu"),
+            ("Écoulement laminaire et perte de charge limitée",
+             "Re ≤ 2300 (cohérent avec Nu = 3,66) et ΔP ≤ 10 kPa (petite pompe de "
+             "circulation). Un seul serpentin de longueur L = S_froide/s.", "simu"),
+            ("Vérification finale",
+             "Le temps est recalculé avec le couple (V_opt, D_opt) retenu.", "simu"),
+        ],
+    ),
+]
+
+BADGE = {"rapport": "📄 Rapport", "simu": "➕ Simulateur"}
+
+
+def afficher():
+    ss = st.session_state
+    n = len(ETAPES)
+    i = min(ss.get("etape", 0), n - 1)
+    etape = ETAPES[i]
+
+    haut = st.columns([4, 1])
+    haut[0].caption("HYPOTHÈSES DE MODÉLISATION · ce que l'on suppose pour écrire les "
+                    "équations du simulateur")
+    with haut[1]:
+        intro.bouton_sortie("Passer les hypothèses ⏭", "hyp_skip_top")
+    st.progress((i + 1) / n, text=f"Hypothèses {i + 1} / {n}")
+
+    st.header(etape["titre"])
+    st.markdown(etape["intro"])
+    st.caption("📄 Rapport = hypothèse du rapport du groupe · ➕ Simulateur = hypothèse "
+               "ajoutée par le simulateur · ✅ = hypothèse vérifiée par un calcul "
+               "(détail dans les onglets)")
+
+    cols = st.columns(2, gap="medium")
+    for k, (enonce, justif, origine) in enumerate(etape["items"]):
+        with cols[k % 2].container(border=True):
+            st.markdown(f"**{enonce}**  \n"
+                        f"<span style='font-size:0.8rem;opacity:0.65'>{BADGE[origine]}</span>",
+                        unsafe_allow_html=True)
+            if justif:
+                st.markdown(f"<span style='font-size:0.92rem'>{justif}</span>",
+                            unsafe_allow_html=True)
+
+    st.write("")
+    b = st.columns([1, 1.6, 2.4, 1.4])
+    if i == 0 and not ss.get("retour_app"):
+        b[0].button("◀ Présentation", on_click=intro.retour_presentation,
+                    width="stretch")
+    else:
+        b[0].button("◀ Précédent", on_click=intro.aller, args=(i - 1,),
+                    disabled=i == 0, width="stretch")
+    if i < n - 1:
+        b[1].button("Suivant ▶", on_click=intro.aller, args=(i + 1,), type="primary",
+                    width="stretch")
+    with b[3]:
+        intro.bouton_sortie("Passer les hypothèses ⏭", "hyp_skip_bas",
+                            derniere=(i == n - 1 and not ss.get("retour_app")))
