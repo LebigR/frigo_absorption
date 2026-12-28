@@ -222,7 +222,7 @@ def calcul_biere(N, V1_cL, T0, Tf, V_L, fr: dict, c: Constantes) -> dict:
                       t=t, t1=t1)
 
     if T0 <= Tf:
-        statut = "Bières déjà à T_f"
+        statut = "Boissons déjà à T_f"
     elif Tf <= Teq:
         statut = "T_f inatteignable : T_eq ≥ T_f (baisser T_tube)"
     else:
@@ -235,11 +235,11 @@ def calcul_biere(N, V1_cL, T0, Tf, V_L, fr: dict, c: Constantes) -> dict:
     remplissage = V_tot / V_L
     inertie = {k: fr["mc_enc"] / (N * res[k]["C"]) for k in CONTENANTS}
     verifs = [
-        ("Nombre de Biot : température uniforme dans la bière", "Bi < 0,1",
+        ("Nombre de Biot : température uniforme dans la boisson", "Bi < 0,1",
          Bi, Bi < 0.1,
          "Bi = h·(V₁/S)/λ_b < 0,1 : modèle à température uniforme valable",
-         "Bi ≥ 0,1 : gradient de température dans la bière"),
-        ("Régime laminaire autour de la bière", "Ra < 10⁹", conv["Ra"],
+         "Bi ≥ 0,1 : gradient de température dans la boisson"),
+        ("Régime laminaire autour de la boisson", "Ra < 10⁹", conv["Ra"],
          conv["Ra"] < 1e9, "convection naturelle laminaire",
          "régime turbulent"),
         ("Résistance de la paroi / résistance convective", "(e_c/λ_c)·h < 5 %",
@@ -247,15 +247,15 @@ def calcul_biere(N, V1_cL, T0, Tf, V_L, fr: dict, c: Constantes) -> dict:
          "la paroi du contenant est négligeable (hypothèse du rapport)",
          "paroi non négligeable"),
         ("Taux de remplissage de l'enceinte", "N·V₁/V < 50 %", remplissage,
-         remplissage < 0.5, "les bières tiennent dans l'enceinte avec de l'air autour",
+         remplissage < 0.5, "les boissons tiennent dans l'enceinte avec de l'air autour",
          "enceinte trop pleine"),
-        ("Inertie de l'air / inertie des bières", "< 10 %",
+        ("Inertie de l'air / inertie des boissons", "< 10 %",
          max(inertie.values()), max(inertie.values()) < 0.1,
-         "l'air suit les bières quasi instantanément (modèle couplé valable)",
+         "l'air suit les boissons quasi instantanément (modèle couplé valable)",
          "inertie de l'air non négligeable"),
         ("Température d'équilibre de l'enceinte", "T_eq < T_f", Teq, Teq < Tf,
          "l'enceinte peut descendre sous la température cible",
-         "T_eq ≥ T_f : la bière n'atteindra jamais la cible"),
+         "T_eq ≥ T_f : la boisson n'atteindra jamais la cible"),
     ]
     return dict(geo=geo, conv=conv, res=res, statut=statut, Bi=Bi, paroi=paroi,
                 V_tot=V_tot, remplissage=remplissage, inertie=inertie,

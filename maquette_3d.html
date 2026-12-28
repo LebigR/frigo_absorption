@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frigo solaire en 3D</title>
+<meta name="claude:search" content="Maquette 3D interactive d'un réfrigérateur à absorption ammoniac-eau alimenté par un four solaire. On tourne autour du système, on ouvre la porte du frigo, on retire l'isolant et on clique sur un organe pour lire son rôle. Scène claire posée sur un socle, tuyaux colorés et flèches animées. Visualisation 3D, schéma de principe, diorama.">
+<style>
+/* Couleurs reprises du site : orange = chaud, bleu = froid */
+:root{color-scheme:light;--encre:#1f2430;--doux:#525a68;--bleu:#1f6fd0;--papier:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;color:var(--encre);font:16px/1.5 "Source Sans 3","Source Sans Pro",system-ui,sans-serif;background:linear-gradient(#a9d6f5,#e4f2fb 48%,#fdf3e1)}
+#scene{position:fixed;inset:0}
+#attente{position:fixed;inset:0;display:grid;place-content:center;margin:0;padding:24px;text-align:center;font-size:17px}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--bleu);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<p id="attente">Chargement de la maquette 3D…</p>
+<div id="noms"></div>
+
+<style>
+#noms{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.nom{position:absolute;left:0;top:0;pointer-events:auto;border:0;border-radius:99px;padding:3px 11px;background:var(--papier);box-shadow:0 1px 5px #1f243040;font-size:14px;font-weight:600;white-space:nowrap;will-change:transform}
+.nom[aria-pressed=true]{background:var(--bleu);color:#fff}
+#haut{position:fixed;left:16px;top:14px;right:16px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;pointer-events:none}
+#haut>*{pointer-events:auto}
+.groupe{display:flex;flex-wrap:wrap;gap:6px}
+.groupe button{min-height:40px;padding:0 14px;border:0;border-radius:10px;background:#ffffffd9;font-weight:600;font-size:15px}
+.groupe button[aria-pressed=true]{background:var(--encre);color:#fff}
+#options button{color:var(--doux)}
+#options button[aria-pressed=true]{background:#fff;color:var(--bleu);box-shadow:inset 0 0 0 2px var(--bleu)}
+#info{position:fixed;right:16px;bottom:16px;width:min(360px,calc(100vw - 32px));padding:16px 18px;border-radius:14px;background:var(--papier);box-shadow:0 6px 24px #1f243033}
+#info h2{margin:0 0 4px;font-size:19px;line-height:1.2}
+#info p{margin:0;color:var(--doux);font-size:15.5px}
+#cle{position:fixed;left:16px;bottom:16px;margin:0;padding:10px 14px;border-radius:12px;background:#ffffffd9;font-size:14px;line-height:1.55;list-style:none}
+#cle i{display:inline-block;width:22px;height:6px;border-radius:3px;margin-right:8px;vertical-align:middle}
+@media(max-width:760px){#cle{display:none}.nom{font-size:12.5px;padding:2px 8px}#haut{left:0;right:0;top:10px}.groupe{flex-wrap:nowrap;overflow-x:auto;padding:2px 12px;scrollbar-width:none}.groupe button{flex:none;padding:0 11px;font-size:14px}#info{left:12px;right:12px;bottom:12px;width:auto;padding:10px 14px}#info h2{font-size:17px}#info p{font-size:14.5px;line-height:1.4}}
+</style>
+<div id="haut">
+  <div class="groupe" id="vues" role="group" aria-label="Points de vue"></div>
+  <div class="groupe" id="options" role="group" aria-label="Affichage"></div>
+</div>
+<ul id="cle"></ul>
+<section id="info" aria-live="polite"><h2></h2><p></p></section>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}
+</script>
+<script>
+// message clair si la 3D ne peut pas s'afficher (pas de WebGL ou bibliothèque inaccessible)
+{ const dire = () => { const a = document.getElementById('attente'); if (a) a.textContent = "La maquette 3D ne peut pas s'afficher ici. Le schéma 2D reste disponible."; };
+  addEventListener('error', dire, true); addEventListener('unhandledrejection', dire); setTimeout(dire, 25000); }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const COUL = {soleil:'#f2a600', hp:'#f47230', bp:'#257de0', riche:'#7d4fc0', pauvre:'#b295e0', eau:'#12a9cf', retour:'#86cfe3'};
+
+/* ------------------------------------------------------------------ textes */
+const INFO = {
+  ensemble:['Du soleil à la boisson fraîche', 'Fais glisser pour tourner, pince ou utilise la molette pour zoomer, et clique sur un organe pour savoir à quoi il sert.'],
+  four:['Four solaire', "Les réflecteurs renvoient le soleil dans une boîte noire fermée par une vitre. La chaleur récupérée part vers le générateur."],
+  gen:['Générateur', "La chaleur du four fait bouillir la solution eau + ammoniac. L'ammoniac, plus volatil, se sépare de l'eau et part en vapeur à haute pression."],
+  cond:['Condenseur', "La vapeur d'ammoniac cède sa chaleur à l'air ambiant à travers les ailettes et redevient liquide."],
+  det:['Détendeur', "L'ammoniac liquide passe de la haute à la basse pression. Il peut alors s'évaporer à très basse température."],
+  evap:['Évaporateur', "L'ammoniac s'évapore dans le serpentin et prend sa chaleur à l'eau qui l'entoure. C'est ici que le froid est produit."],
+  abs:['Absorbeur', "L'eau absorbe la vapeur d'ammoniac qui sort de l'évaporateur. Cette réaction dégage de la chaleur, évacuée vers l'air."],
+  pompe:['Pompe', "Elle renvoie la solution riche en ammoniac vers le générateur, à haute pression. Pomper un liquide demande peu d'énergie."],
+  eau:["Circuit d'eau", "L'eau refroidie à T_tube part vers l'enceinte, parcourt le serpentin de cuivre, puis revient se refroidir dans l'évaporateur."],
+  enceinte:['Enceinte de 95 L', "Une tôle d'aluminium refroidie sur 5 faces par le serpentin de cuivre, 45 mm d'isolant autour et une porte isolée. Le volume, l'isolant, le pas des tubes et les canettes sont à l'échelle."],
+  boissons:['Boissons', "Six canettes de 33 cL. L'air froid les refroidit par convection naturelle : c'est cette étape qui limite la vitesse de refroidissement."],
+};
+
+/* ------------------------------------------------------------------- scène */
+const hote = document.getElementById('scene');
+const rendu = new THREE.WebGLRenderer({antialias:true, alpha:true});
+rendu.shadowMap.enabled = true; rendu.shadowMap.type = THREE.PCFSoftShadowMap;
+rendu.toneMapping = THREE.NeutralToneMapping; rendu.toneMappingExposure = 1.0;
+hote.append(rendu.domElement);
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(rendu).fromScene(new RoomEnvironment(), 0.03).texture;
+scene.environmentIntensity = 0.55;
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+const ctrl = new OrbitControls(camera, rendu.domElement);
+Object.assign(ctrl, {enableDamping:true, minDistance:4, maxDistance:90, maxPolarAngle:1.52});
+
+const jour = new THREE.DirectionalLight('#fff1d6', 2.6);
+jour.position.set(-10, 15, 9); jour.castShadow = true;
+jour.shadow.mapSize.set(2048, 2048); jour.shadow.radius = 5; jour.shadow.bias = -0.0004; jour.shadow.normalBias = 0.03;
+Object.assign(jour.shadow.camera, {left:-14, right:14, top:12, bottom:-10, far:50});
+scene.add(jour, new THREE.HemisphereLight('#e9f5ff', '#f0dfbd', 1.05));
+
+/* ---------------------------------------------------------------- matières */
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({color, roughness:.45, metalness:.05, ...o});
+const M = {
+  acier:mat('#d3d8de', {metalness:.7, roughness:.32, envMapIntensity:1.6}), sombre:mat('#3a4150', {roughness:.6}), blanc:mat('#f7f8f9', {roughness:.5}),
+  alu:mat('#eef2f5', {metalness:.35, roughness:.42, envMapIntensity:1.7, side:THREE.DoubleSide}), cuivre:mat('#c8682f', {metalness:.75, roughness:.3}),
+  laiton:mat('#d6a637', {metalness:.8, roughness:.3}), miroir:mat('#d3ebfa', {metalness:.25, roughness:.16, envMapIntensity:1.6, side:THREE.DoubleSide}),
+  noir:mat('#17181b', {roughness:.85}), bois:mat('#b9824d', {roughness:.75}), orange:mat(COUL.hp), gris:mat('#8d95a1', {roughness:.4, metalness:.3}),
+  verre:new THREE.MeshPhysicalMaterial({color:'#cfeaff', transparent:true, opacity:.28, roughness:.05, side:THREE.DoubleSide, depthWrite:false}),
+  coque:new THREE.MeshPhysicalMaterial({color:'#5fb4f0', transparent:true, opacity:.26, roughness:.08, side:THREE.DoubleSide, depthWrite:false}),
+  isolant:new THREE.MeshStandardMaterial({color:'#bcd3ea', transparent:true, opacity:.24, roughness:.9, depthWrite:false}),
+};
+const tuyauMat = Object.fromEntries(Object.entries(COUL).map(([k, c]) => [k, mat(c, {roughness:.35})]));
+
+const organes = {};
+function organe(cle) { const g = organes[cle] ??= new THREE.Group(); if (!g.parent) { g.userData.cle = cle; scene.add(g); } return g; }
+function piece(parent, geo, m, pos = [0,0,0], rot = [0,0,0], ombre = true) {
+  const o = new THREE.Mesh(geo, m); o.position.set(...pos); o.rotation.set(...rot);
+  o.castShadow = ombre; o.receiveShadow = true; parent.add(o); return o;
+}
+const boite = (w, h, d, r = .06) => new RoundedBoxGeometry(w, h, d, 3, r);
+const cyl = (r, h, n = 40) => new THREE.CylinderGeometry(r, r, h, n);
+
+/* tuyau : ligne brisée aux coudes arrondis */
+function chemin(pts, rayon = .22) {
+  const c = new THREE.CurvePath(); let a = pts[0];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const p = pts[i], u = p.clone().sub(pts[i-1]), v = pts[i+1].clone().sub(p);
+    const r = Math.min(rayon, u.length() / 2.01, v.length() / 2.01);
+    const e = p.clone().addScaledVector(u.normalize(), -r), s = p.clone().addScaledVector(v.normalize(), r);
+    if (a.distanceTo(e) > 1e-4) c.add(new THREE.LineCurve3(a, e));
+    c.add(new THREE.QuadraticBezierCurve3(e, p, s)); a = s;
+  }
+  c.add(new THREE.LineCurve3(a, pts.at(-1))); return c;
+}
+const flux = [];
+function tuyau(parent, pts, m, {r = .075, coude = .22, fleche = COUL.hp, pas = 1.5, taille = 1, vitesse = .7} = {}) {
+  const c = chemin(pts, coude), L = c.getLength();
+  piece(parent, new THREE.TubeGeometry(c, Math.ceil(L * 16), r, 12), m);
+  if (!fleche) return;
+  const n = Math.max(1, Math.round(L / pas)), N = Math.ceil(L * 24);
+  const cone = new THREE.ConeGeometry(.17 * taille, .36 * taille, 20);
+  const inst = new THREE.InstancedMesh(cone, new THREE.MeshStandardMaterial({color:fleche, roughness:.4, emissive:fleche, emissiveIntensity:.18}), n);
+  inst.castShadow = true; inst.frustumCulled = false; parent.add(inst);
+  flux.push({inst, n, L, N, pts:c.getSpacedPoints(N), vitesse});
+}
+const HAUT = V(0, 1, 0), O = new THREE.Object3D(), D = V(0, 0, 0);
+function avancer(t) {
+  for (const f of flux) {
+    for (let i = 0; i < f.n; i++) {
+      const u = ((i + .5) / f.n + t * f.vitesse / f.L) % 1, k = Math.min(f.N - 1, Math.floor(u * f.N));
+      D.subVectors(f.pts[k+1], f.pts[k]).normalize();
+      O.position.lerpVectors(f.pts[k], f.pts[k+1], u * f.N - k); O.quaternion.setFromUnitVectors(HAUT, D);
+      O.updateMatrix(); f.inst.setMatrixAt(i, O.matrix);
+    }
+    f.inst.instanceMatrix.needsUpdate = true;
+  }
+}
+
+/* ------------------------------------------------------------------- socle */
+{
+  const w = 10.4, h = 3.9, r = 1.4, s = new THREE.Shape();
+  s.moveTo(-w + r, -h); s.lineTo(w - r, -h); s.quadraticCurveTo(w, -h, w, -h + r); s.lineTo(w, h - r); s.quadraticCurveTo(w, h, w - r, h);
+  s.lineTo(-w + r, h); s.quadraticCurveTo(-w, h, -w, h - r); s.lineTo(-w, -h + r); s.quadraticCurveTo(-w, -h, -w + r, -h);
+  const g = new THREE.ExtrudeGeometry(s, {depth:.35, bevelSize:.08, bevelThickness:.08, bevelSegments:4, curveSegments:24});
+  const socle = piece(scene, g, mat('#ecd9b4', {roughness:.9}), [.6, -.43, .5], [-Math.PI / 2, 0, 0]);
+  socle.castShadow = false;
+}
+
+/* ------------------------------------------------- soleil et four solaire */
+const FX = -7.1;
+{
+  const g = organe('four');
+  const soleil = new THREE.Mesh(new THREE.SphereGeometry(.8, 40, 24), new THREE.MeshBasicMaterial({color:'#ffc21a', toneMapped:false}));
+  soleil.position.set(FX - 1.4, 7.3, -2.2); g.add(soleil);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const k = cv.getContext('2d');
+  const gr = k.createRadialGradient(64, 64, 14, 64, 64, 64); gr.addColorStop(0, '#ffd65acc'); gr.addColorStop(1, '#ffd65a00'); k.fillStyle = gr; k.fillRect(0, 0, 128, 128);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv), depthWrite:false})); halo.scale.setScalar(4.6); halo.position.copy(soleil.position); g.add(halo);
+  const rayon = new THREE.MeshBasicMaterial({color:'#ffd35c', transparent:true, opacity:.2, depthWrite:false, side:THREE.DoubleSide});
+  for (const [dx, dz] of [[-.75, .2], [0, -.4], [.7, .35]]) {
+    const a = soleil.position.clone().add(V(dx * .5, -.5, dz * .4)), b = V(FX + dx, 1.62, .4 + dz), l = a.distanceTo(b);
+    const o = new THREE.Mesh(new THREE.CylinderGeometry(.13, .26, l, 20, 1, true), rayon);
+    o.position.lerpVectors(a, b, .5); o.quaternion.setFromUnitVectors(HAUT, a.clone().sub(b).normalize()); g.add(o);
+  }
+  // caisse
+  for (const [x, z] of [[-.95, -.75], [.95, -.75], [-.95, .75], [.95, .75]]) piece(g, boite(.16, .55, .16, .03), M.bois, [FX + x, .27, .4 + z]);
+  piece(g, boite(2.3, .16, 1.9), M.bois, [FX, .6, .4]);
+  for (const s of [-1, 1]) { piece(g, boite(.12, .95, 1.9, .04), M.bois, [FX + s * 1.09, 1.12, .4]); piece(g, boite(2.3, .95, .12, .04), M.bois, [FX, 1.12, .4 + s * .89]); }
+  piece(g, boite(2.05, .08, 1.65, .02), M.noir, [FX, .74, .4]);
+  tuyau(g, [V(FX + 1.0, .92, 1.0), V(FX - .8, .92, 1.0), V(FX - .8, .92, .6), V(FX + .8, .92, .6), V(FX + .8, .92, .2), V(FX - .8, .92, .2), V(FX - .8, .92, -.2), V(FX + 1.0, .92, -.2)], M.cuivre, {r:.06, fleche:null, coude:.18});
+  piece(g, boite(2.2, .05, 1.8, .02), M.verre, [FX, 1.6, .4], [0, 0, 0], false);
+  // réflecteurs ouverts
+  const pan = (w, h, x, z, ry) => { const p = new THREE.Group(); p.position.set(FX + x, 1.6, .4 + z); p.rotation.y = ry; const o = piece(p, boite(w, h, .05, .02), M.miroir, [0, h / 2 * Math.cos(.55), h / 2 * Math.sin(.55)]); o.rotation.x = .55; g.add(p); };
+  pan(2.3, 1.25, 0, -.95, Math.PI); pan(1.9, 1.1, -1.15, 0, -Math.PI / 2); pan(1.9, 1.1, 1.15, 0, Math.PI / 2); pan(2.3, .75, 0, .95, 0);
+}
+
+/* ----------------------------------- panneau support du cycle à absorption */
+{
+  const cv = document.createElement('canvas'); cv.width = 1536; cv.height = 1152; const k = cv.getContext('2d');
+  k.fillStyle = '#fdeee3'; k.fillRect(0, 0, 1536, 576); k.fillStyle = '#e3effc'; k.fillRect(0, 576, 1536, 576);
+  k.setLineDash([22, 16]); k.lineWidth = 5; k.strokeStyle = '#a9b3c2'; k.beginPath(); k.moveTo(40, 576); k.lineTo(1496, 576); k.stroke();
+  k.font = '600 50px "Source Sans 3",system-ui,sans-serif'; k.textAlign = 'center';
+  k.fillStyle = '#a8501c'; k.fillText('Haute pression', 768, 545); k.fillStyle = '#1f5fae'; k.fillText('Basse pression', 768, 642);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  piece(scene, boite(7.4, 5.55, .14), M.blanc, [-.55, 3.05, -1.0]);
+  piece(scene, new THREE.PlaneGeometry(7.2, 5.4), mat('#ffffff', {map:tex, roughness:.8}), [-.55, 3.05, -.92], [0, 0, 0], false);
+  for (const x of [-3.7, 2.6]) { piece(scene, boite(.2, 5.7, .2, .04), M.sombre, [x, 2.85, -1.18]); piece(scene, boite(.28, .16, 2.3, .05), M.sombre, [x, .08, -.7]); }
+}
+/* cuve verticale à fonds bombés */
+function cuve(g, x, y, r, h, m) {
+  const p = [[0, -h/2 - r*.5]]; for (let i = 1; i <= 10; i++) { const a = i / 10 * Math.PI / 2; p.push([r * Math.sin(a), -h/2 - r*.5*Math.cos(a)]); }
+  for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI / 2; p.push([r * Math.cos(a), h/2 + r*.5*Math.sin(a)]); }
+  piece(g, new THREE.LatheGeometry(p.map(q => new THREE.Vector2(Math.max(q[0], 1e-4), q[1])), 48), m, [x, y, 0]);
+  for (const s of [-1, 1]) piece(g, new THREE.TorusGeometry(r + .01, .035, 10, 48), M.acier, [x, y + s * h/2, 0], [Math.PI / 2, 0, 0]);
+  piece(g, boite(.22, .22, .7, .04), M.sombre, [x, y, -.65]);
+}
+const helice = (x, y0, y1, r, tours, n = 26) => Array.from({length:Math.round(tours * n) + 1}, (_, i) => { const u = i / (tours * n), a = Math.PI / 2 - u * tours * 2 * Math.PI; return V(x + r * Math.cos(a), y0 + (y1 - y0) * u, r * Math.sin(a)); });
+
+/* générateur, chauffé par la boucle qui vient du four */
+const GX = -2.35, GY = 4.25, AY = 1.4;
+{
+  const g = organe('gen'); cuve(g, GX, GY, .58, 1.45, M.orange);
+  const f = organe('four'), z = 1.05;
+  tuyau(f, [V(FX + 1.0, .92, 1.0), V(-4.55, .92, 1.0), V(-4.55, 3.6, 1.0), V(GX, 3.6, 1.0), ...helice(GX, 3.63, 4.2, .66, 3), V(GX, 4.25, z + .3), V(-5.05, 4.25, z + .3), V(-5.05, 4.25, -.2), V(-5.05, .92, -.2), V(FX + 1.0, .92, -.2)],
+    tuyauMat.soleil, {r:.065, fleche:COUL.soleil, pas:1.55, taille:.9, coude:.2});
+}
+/* condenseur à ailettes */
+{
+  const g = organe('cond'), x = 1.35;
+  for (let i = 0; i < 15; i++) piece(g, new THREE.BoxGeometry(.028, 1.42, .95), M.alu, [x - .84 + i * .12, 4.3, 0]);
+  const a = x - 1.06, b = x + 1.06;
+  tuyau(g, [V(GX, 5.2), V(GX, 5.6), V(a - .25, 5.6), V(a - .25, 4.84), V(b, 4.84), V(b, 4.48), V(a, 4.48), V(a, 4.12), V(b, 4.12), V(b, 3.76), V(x, 3.76), V(x, 3.0)], tuyauMat.hp, {fleche:COUL.hp, coude:.17});
+}
+/* détendeur */
+const EX = 1.35;
+{
+  const g = organe('det'), c = new THREE.CylinderGeometry(.09, .27, .34, 32);
+  piece(g, c, M.laiton, [EX, 2.72, 0]); piece(g, c, M.laiton, [EX, 3.06, 0], [Math.PI, 0, 0]);
+  piece(g, cyl(.05, .42), M.acier, [EX, 2.89, .22], [Math.PI / 2, 0, 0]); piece(g, new THREE.TorusGeometry(.2, .04, 10, 32), M.sombre, [EX, 2.89, .44]);
+}
+/* évaporateur : serpentin d'ammoniac dans une calandre d'eau */
+{
+  const g = organe('evap'), r = .62, l = 1.9;
+  piece(g, new THREE.CylinderGeometry(r, r, l, 48, 1, true), M.coque, [EX, AY, 0], [0, 0, Math.PI / 2], false);
+  for (const s of [-1, 1]) { piece(g, cyl(r + .06, .12, 48), M.acier, [EX + s * l / 2, AY, 0], [0, 0, Math.PI / 2]); piece(g, boite(.14, .75, .5, .04), M.sombre, [EX + s * .6, .55, -.55]); }
+  const h = Array.from({length:6 * 24 + 1}, (_, i) => { const u = i / 144, a = Math.PI / 2 + u * 12 * Math.PI; return V(EX + .68 - 1.36 * u, AY + .4 * Math.sin(a), .4 * Math.cos(a)); });
+  tuyau(g, [V(EX, 2.55), V(EX, 2.28), V(EX + .68, 2.28), ...h, V(EX - .74, AY, 0), V(GX + .5, AY, 0)], tuyauMat.bp, {fleche:COUL.bp, coude:.14, pas:1.5});
+}
+/* absorbeur à ailettes */
+{
+  const g = organe('abs'); cuve(g, GX, AY, .52, .95, M.gris);
+  for (let i = 0; i < 6; i++) piece(g, new THREE.TorusGeometry(.6, .03, 8, 48), M.alu, [GX, AY - .38 + i * .15, 0], [Math.PI / 2, 0, 0]).scale.set(1, 1, .5);
+}
+/* pompe et solutions */
+{
+  const g = organe('pompe'), x = -3.4;
+  tuyau(g, [V(GX - .5, AY), V(x, AY), V(x, GY), V(GX - .55, GY)], tuyauMat.riche, {fleche:COUL.riche, pas:1.35});
+  tuyau(g, [V(GX + .3, 3.5), V(GX + .3, 2.05)], tuyauMat.pauvre, {fleche:COUL.pauvre, pas:.75});
+  piece(g, cyl(.3, .3), M.sombre, [x, 2.85, 0], [Math.PI / 2, 0, 0]); piece(g, cyl(.2, .5), M.acier, [x, 2.85, -.35], [Math.PI / 2, 0, 0]);
+  piece(g, new THREE.TorusGeometry(.3, .045, 10, 40), M.acier, [x, 2.85, .15]); piece(g, new THREE.ConeGeometry(.15, .26, 3), M.blanc, [x, 2.85, .17], [0, 0, 0]).scale.z = .3;
+}
+/* chaleur rejetée */
+function ondes(cle, x, y, z, dir, n = 3) {
+  for (let i = 0; i < n; i++) {
+    const p = Array.from({length:22}, (_, j) => { const u = j / 21; return V(x + (i - (n-1)/2) * .5 + .09 * Math.sin(u * 9), y + dir.y * u, z + dir.z * u); });
+    const c = new THREE.CatmullRomCurve3(p); piece(organe(cle), new THREE.TubeGeometry(c, 40, .035, 8), tuyauMat.hp, [0,0,0], [0,0,0], false);
+    const f = piece(organe(cle), new THREE.ConeGeometry(.1, .22, 16), tuyauMat.hp, p[21].toArray(), [0,0,0], false); f.quaternion.setFromUnitVectors(HAUT, p[21].clone().sub(p[20]).normalize());
+  }
+}
+ondes('cond', 1.35, 5.75, 0, {y:.75, z:0}); ondes('abs', GX, .95, .75, {y:-.45, z:1.05});
+
+/* ------------------------------------------ enceinte 95 L : 1 unité = 152 mm */
+const X = 6.35, Y = 2.15, A = 1.5, E = .3;
+let porte; const isolants = [];
+{
+  const g = organe('enceinte'), T = A + E;
+  // tôle alu : 5 faces
+  piece(g, new THREE.BoxGeometry(2*A, 2*A, .02), M.alu, [X, Y, -A]);
+  for (const s of [-1, 1]) { piece(g, new THREE.BoxGeometry(.02, 2*A, 2*A), M.alu, [X + s*A, Y, 0]); piece(g, new THREE.BoxGeometry(2*A, .02, 2*A), M.alu, [X, Y + s*A, 0]); }
+  // isolant translucide autour
+  const iso = (w, h, d, p) => { const o = piece(g, boite(w, h, d, .05), M.isolant, p, [0,0,0], false); const a = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d)), new THREE.LineBasicMaterial({color:'#7f9cbd', transparent:true, opacity:.55})); o.add(a); isolants.push(o); };
+  iso(2*T, E, 2*A + E, [X, Y + A + E/2 + .02, -E/2]); iso(2*T, E, 2*A + E, [X, Y - A - E/2 - .02, -E/2]);
+  iso(E, 2*A, 2*A + E, [X - A - E/2 - .02, Y, -E/2]); iso(E, 2*A, 2*A + E, [X + A + E/2 + .02, Y, -E/2]); iso(2*A, 2*A, E, [X, Y, -A - E/2 - .02]);
+  // cadre avant et pieds
+  for (const s of [-1, 1]) { piece(g, boite(E, 2*T, .08, .03), M.blanc, [X + s*(A + E/2), Y, A]); piece(g, boite(2*A, E, .08, .03), M.blanc, [X, Y + s*(A + E/2), A]); }
+  for (const x of [-1.5, 1.5]) for (const z of [-1.4, 1.2]) piece(g, cyl(.11, .64), M.sombre, [X + x, .32, z]);
+  // porte
+  porte = new THREE.Group(); porte.position.set(X + T, Y, A + .05); g.add(porte);
+  piece(porte, boite(2*T, 2*T, E, .09), M.blanc, [-T, 0, E/2]); piece(porte, boite(2*A - .1, 2*A - .1, .06, .03), mat('#e9edf1', {roughness:.6}), [-T, 0, -.01]);
+  piece(porte, boite(.1, 1.3, .12, .04), M.acier, [-2*T + .28, .1, E + .1]);
+  // serpentin unique sur 5 faces, pas de 80 mm
+  const d = A + .12, f = 1.36, pas = 80 / 152, q = Array.from({length:6}, (_, i) => (i - 2.5) * pas), P = [];
+  q.forEach((x, i) => { const z = i % 2 ? [-f, f] : [f, -f]; P.push(V(X + x, Y - d, z[0]), V(X + x, Y - d, z[1])); });
+  P.push(V(X + d, Y - d, f));
+  q.forEach((y, i) => { const s = i % 2 ? -1 : 1; P.push(V(X + s*d, Y + y, f), V(X + s*d, Y + y, -d), V(X - s*d, Y + y, -d), V(X - s*d, Y + y, f)); });
+  P.push(V(X + d, Y + d, f));
+  [...q].reverse().forEach((x, i) => { const z = i % 2 ? [-f, f] : [f, -f]; P.push(V(X + x, Y + d, z[0]), V(X + x, Y + d, z[1])); });
+  const net = P.filter((p, i) => !i || p.distanceTo(P[i-1]) > .02);
+  tuyau(g, net, M.cuivre, {r:.05, coude:.16, fleche:COUL.eau, pas:1.25, taille:.58, vitesse:.9});
+  // liaisons avec l'évaporateur
+  const w = organe('eau'), xe = EX + .98, a = net[0], b = net.at(-1);
+  tuyau(w, [V(xe, AY - .3, .1), V(3.35, AY - .3, .1), V(3.35, a.y, .1), V(3.35, a.y, f + .02), V(a.x, a.y, f + .02)], tuyauMat.eau, {fleche:COUL.eau, pas:1.1});
+  tuyau(w, [V(b.x, b.y, f + .02), V(3.8, b.y, f + .02), V(3.8, b.y, .1), V(3.8, AY + .3, .1), V(xe, AY + .3, .1)], tuyauMat.retour, {fleche:COUL.retour, pas:1.25});
+}
+/* clayette et canettes : D = 66 mm, H = 96 mm */
+{
+  const g = organe('boissons'), y = Y - .35, r = .217, h = .635;
+  piece(g, boite(2*A - .06, .05, 2.3, .02), M.verre, [X, y, -.1], [0,0,0], false);
+  for (const z of [-1.2, 1.02]) piece(g, boite(2*A - .06, .06, .05, .02), M.acier, [X, y, z]);
+  const prof = [[0, .02], [r*.8, 0], [r, .05], [r, h - .1], [r*.86, h - .02], [r*.86, h], [r*.78, h - .02], [0, h - .02]].map(p => new THREE.Vector2(...p));
+  const geo = new THREE.LatheGeometry(prof, 40), or = mat('#f2b21c', {metalness:.2, roughness:.3, envMapIntensity:1.4});
+  for (const x of [-.85, 0, .85]) for (const z of [-.5, .4]) {
+    piece(g, geo, M.acier, [X + x, y + .03, z]); piece(g, cyl(r + .004, h - .19), or, [X + x, y + .03 + h/2 - .025, z]);
+    piece(g, cyl(r + .008, .16), M.blanc, [X + x, y + .03 + h/2, z]);
+  }
+}
+
+/* ---------------------------------------------------- étiquettes et contrôles */
+const ANCRES = {four:['Four solaire', V(FX, 1.05, 1.4)], gen:['Générateur', V(GX - 1.05, 5.3, .5)], cond:['Condenseur', V(2.3, 5.2, .5)], det:['Détendeur', V(EX + 1.15, 2.9, .3)],
+  evap:['Évaporateur', V(EX, .62, .8)], abs:['Absorbeur', V(GX + 1.25, 2.1, .3)], pompe:['Pompe', V(-2.62, 2.88, .3)], eau:["Circuit d'eau", V(3.35, .12, 1.7)],
+  enceinte:['Enceinte du frigo', V(X, Y + 2.15, 0)], boissons:['Boissons', V(X, Y - .62, 1.35)]};
+const VUES = {ensemble:['Ensemble', [-1.5, 7.6, 25], [.45, 2.75, .2]], four:['Four solaire', [-9.6, 9.4, 10.6], [FX + .9, 2.35, 0]], cycle:['Cycle à absorption', [-1.2, 4.6, 16.4], [-.5, 3.2, 0]],
+  enceinte:['Enceinte', [3.2, 5.0, 11.8], [X + .3, 2.05, .3]], arriere:['Arrière du frigo', [13.5, 6.6, -10], [X - .4, 2.1, -.2]]};
+const $ = s => document.querySelector(s), noms = $('#noms'), etiq = {};
+for (const [k, [t]] of Object.entries(ANCRES)) { const b = document.createElement('button'); b.className = 'nom'; b.textContent = t; b.onclick = () => choisir(k); noms.append(b); etiq[k] = b; }
+
+let choix = 'ensemble';
+function choisir(k) { choix = k; const [t, p] = INFO[k]; $('#info h2').textContent = t; $('#info p').textContent = p; for (const n in etiq) etiq[n].setAttribute('aria-pressed', n === k); }
+choisir('ensemble');
+
+const but = {pos:null, cible:null}; let vue = 'ensemble', bouge = false;
+ctrl.addEventListener('start', () => bouge = true);
+function cadrer(k, direct = false) {
+  vue = k; bouge = false;
+  const [, p, c] = VUES[k], cible = V(...c), pos = V(...p), ratio = camera.aspect;
+  // écran étroit : on recule pour garder tout le sujet dans le cadre
+  pos.sub(cible).multiplyScalar(Math.max(1, (k === 'ensemble' ? 1.5 : k === 'cycle' ? 1.3 : 1.15) / ratio)).add(cible);
+  if (direct) { camera.position.copy(pos); ctrl.target.copy(cible); ctrl.update(); but.pos = null; } else Object.assign(but, {pos, cible});
+  for (const b of $('#vues').children) b.setAttribute('aria-pressed', b.dataset.k === k);
+}
+for (const [k, [t]] of Object.entries(VUES)) { const b = document.createElement('button'); b.textContent = t; b.dataset.k = k; b.onclick = () => { cadrer(k); choisir(INFO[k] ? k : k === 'arriere' ? 'enceinte' : 'ensemble'); }; $('#vues').append(b); }
+
+const etat = {porte:true, isolant:true, noms:true, anime:!matchMedia('(prefers-reduced-motion:reduce)').matches};
+const angle = () => etat.porte ? 1.95 : 0; porte.rotation.y = angle();
+for (const [k, t] of [['porte', 'Porte ouverte'], ['isolant', 'Isolant'], ['noms', 'Noms'], ['anime', 'Animation']]) {
+  const b = document.createElement('button'); b.textContent = t; b.setAttribute('aria-pressed', etat[k]);
+  b.onclick = () => { etat[k] = !etat[k]; b.setAttribute('aria-pressed', etat[k]); appliquer(); }; $('#options').append(b);
+}
+function appliquer() { isolants.forEach(o => o.visible = etat.isolant); noms.hidden = !etat.noms; noms.style.display = etat.noms ? '' : 'none'; }
+$('#cle').innerHTML = [['soleil', 'Chaleur du four'], ['hp', 'Ammoniac, haute pression'], ['bp', 'Ammoniac, basse pression'], ['riche', 'Solution riche en ammoniac'], ['pauvre', 'Solution pauvre'], ['eau', 'Eau froide'], ['retour', 'Eau réchauffée']].map(([k, t]) => `<li><i style="background:${COUL[k]}"></i>${t}</li>`).join('');
+
+/* clic sur un organe */
+const viseur = new THREE.Raycaster(), souris = new THREE.Vector2(); let appui = null;
+rendu.domElement.addEventListener('pointerdown', e => { appui = [e.clientX, e.clientY]; but.pos = null; });
+rendu.domElement.addEventListener('pointerup', e => {
+  if (!appui || Math.hypot(e.clientX - appui[0], e.clientY - appui[1]) > 6) return;
+  souris.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); viseur.setFromCamera(souris, camera);
+  const touche = viseur.intersectObjects(Object.values(organes), true).find(h => h.object.visible && h.object.material !== M.isolant && h.object.isMesh);
+  let o = touche?.object; while (o && !o.userData.cle) o = o.parent; choisir(o ? o.userData.cle : 'ensemble');
+});
+
+/* ------------------------------------------------------------------ boucle */
+// ordre de priorité quand la place manque (téléphone)
+const ORDRE = ['four', 'enceinte', 'evap', 'gen', 'cond', 'abs', 'eau', 'boissons', 'det', 'pompe'];
+const P2 = V(0, 0, 0), RAI = new THREE.Ray(), IMP = V(0, 0, 0);
+// parois qui peuvent cacher une étiquette : panneau, puis dos, côtés, dessus et dessous du frigo
+const pave = (x, y, z, w, h, d) => new THREE.Box3().setFromCenterAndSize(V(x, y, z), V(w, h, d));
+const ECRANS = [pave(-.55, 3.05, -1, 7.4, 5.55, .14), pave(X, Y, -A, 2*A, 2*A, .05), pave(X - A, Y, 0, .05, 2*A, 2*A), pave(X + A, Y, 0, .05, 2*A, 2*A), pave(X, Y + A, 0, 2*A, .05, 2*A), pave(X, Y - A, 0, 2*A, .05, 2*A)];
+function cachee(p) {
+  RAI.origin.copy(camera.position); RAI.direction.subVectors(p, camera.position); const l = RAI.direction.length(); RAI.direction.normalize();
+  return ECRANS.some(b => RAI.intersectBox(b, IMP) && IMP.distanceTo(camera.position) < l - .1);
+}
+function dessiner() {
+  rendu.render(scene, camera);
+  if (!etat.noms) return;
+  const marge = $('#haut').offsetHeight + 24;
+  // la légende et l'encadré d'explication comptent comme des zones occupées
+  const posees = [$('#cle'), $('#info')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [r.x + r.width / 2, r.y + r.height / 2, r.width / 2, r.height / 2]);
+  for (const k of ORDRE) {
+    const p = ANCRES[k][1], e = etiq[k]; P2.copy(p).project(camera);
+    const l = e.offsetWidth / 2 + 3, h = e.offsetHeight / 2 + 2, y = (1 - P2.y) / 2 * innerHeight;
+    let x = (P2.x + 1) / 2 * innerWidth; const vu = x > l * .5 && x < innerWidth - l * .5 && (k !== 'boissons' || etat.porte);
+    x = Math.min(innerWidth - l - 4, Math.max(l + 4, x));
+    const libre = vu && P2.z < 1 && y > marge && !cachee(p) && !posees.some(q => Math.abs(q[0] - x) < q[2] + l && Math.abs(q[1] - y) < q[3] + h);
+    if (libre) posees.push([x, y, l, h]);
+    e.style.transform = `translate(-50%,-50%) translate(${x}px,${y}px)`; e.style.visibility = libre ? 'visible' : 'hidden';
+  }
+}
+function taille() { rendu.setPixelRatio(Math.min(devicePixelRatio, 2)); rendu.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', () => { taille(); if (!bouge) cadrer(vue, true); dessiner(); });
+taille(); cadrer('ensemble', true); avancer(0); appliquer(); dessiner();
+
+let t = 0, avant = performance.now(), arret = false;
+function boucle(m) {
+  if (arret) return; requestAnimationFrame(boucle);
+  const dt = Math.min(.05, (m - avant) / 1000); avant = m;
+  if (etat.anime) { t += dt; avancer(t); }
+  porte.rotation.y += (angle() - porte.rotation.y) * Math.min(1, dt * 6);
+  if (but.pos) { const a = Math.min(1, dt * 4); camera.position.lerp(but.pos, a); ctrl.target.lerp(but.cible, a); if (camera.position.distanceTo(but.pos) < .03) but.pos = null; }
+  ctrl.update(); dessiner();
+}
+// ?fige : image fixe, sans boucle d'animation (pour les captures)
+globalThis.maquette = {cadrer, choisir, etat, appliquer, dessiner, avancer, camera, ctrl, porte};
+$('#attente').remove();
+if (!new URLSearchParams(location.search).has('fige')) requestAnimationFrame(boucle);
+</script>
+</body>
+</html>

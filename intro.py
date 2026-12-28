@@ -8,6 +8,9 @@ import base64
 
 import streamlit as st
 
+# Membres du groupe, par ordre alphabétique
+AUTEURS = "**BEVERLY Thomas**, **CHASLOT-DENIZE Ewen** et **DORGLI Rayan**"
+
 ORANGE = "#f47230"
 BLEU = "#257de0"
 GRIS = "#7a7a7a"
@@ -162,6 +165,8 @@ entre le froid produit par le frigo et les bières, et donne le temps pour passe
 **13 °C à 6 °C**, pour une canette en alu ou une bouteille en verre.
 
 *Projet Transferts Thermiques GM4 — INSA Strasbourg 2026-2027.*
+
+Réalisé par """ + AUTEURS + """.
 """,
     ),
     dict(
@@ -301,24 +306,25 @@ maintient l'eau des tubes à une température **T_tube** constante, et on étudi
 se passe **côté froid**.
 
 **Comment utiliser l'application :**
-- **Barre latérale** : règle T_tube, le volume de l'enceinte, le nombre de bières, les
-  températures…
-- 🍺 **Bière** : temps de refroidissement (canette alu ou bouteille verre) et courbe T(t).
+- **Barre latérale** : choisis la boisson (bière, coca, ice tea, vin ou eau), puis règle
+  T_tube, le volume de l'enceinte, le nombre de boissons, les températures…
+- 🍺 **Boisson** : temps de refroidissement (canette alu ou bouteille verre) et courbe T(t).
 - ❄️ **Frigo** : température d'équilibre, coefficients d'échange, mise en froid, puissance.
 - 🎯 **Optimisation** : volume d'enceinte et diamètre de tubes optimaux pour un temps visé.
 - 📚 **Constantes** : toutes les propriétés physiques, modifiables.
 - 🧮 **Équations utilisées** : dans chaque onglet, un bouton affiche les équations de la page.
 
-Juste après, les **hypothèses de modélisation**. Tu peux revoir la présentation et les
-hypothèses à tout moment avec les boutons **📖 Présentation** et **📐 Hypothèses**.
+Juste après : le **système en 3D**, puis les **hypothèses de modélisation**. Tu peux tout
+revoir à tout moment avec les boutons **📖 Présentation**, **🧊 Modélisation système** et
+**📐 Hypothèses**.
 """,
     ),
 ]
 
 
 # --------------------------------------------------------------------------- #
-#  Navigation entre les écrans : "intro" (présentation), "hyp" (hypothèses),   #
-#  "app" (simulateur)                                                          #
+#  Navigation entre les écrans : "intro" (présentation), "modele" (système en   #
+#  3D ou 2D), "hyp" (hypothèses), "app" (simulateur)                            #
 # --------------------------------------------------------------------------- #
 def ecran_courant() -> str:
     ss = st.session_state
@@ -340,14 +346,19 @@ def lancer_simulateur():
     st.query_params["intro"] = "vue"
 
 
+def vers_modele():
+    """De la fin de la présentation (ou du début des hypothèses) vers la 3D."""
+    st.session_state.update(ecran="modele", modele_direct=False)
+
+
 def vers_hypotheses():
-    """De la fin de la présentation vers les hypothèses."""
+    """Du système en 3D vers les hypothèses."""
     st.session_state.ecran = "hyp"
     st.session_state.etape = 0
 
 
 def retour_presentation():
-    """Du début des hypothèses vers la dernière étape de la présentation."""
+    """Du système en 3D vers la dernière étape de la présentation."""
     st.session_state.ecran = "intro"
     st.session_state.etape = len(ETAPES) - 1
 
@@ -360,6 +371,20 @@ def ouvrir_presentation():
 def ouvrir_hypotheses():
     """Callback du bouton « Hypothèses » du simulateur."""
     st.session_state.update(ecran="hyp", etape=0, retour_app=True)
+
+
+def ouvrir_modele():
+    """Callback du bouton « Modélisation système » du simulateur."""
+    st.session_state.update(ecran="modele", retour_app=True, modele_direct=True)
+
+
+def afficher_schema(actifs=None):
+    svg = schema_svg(actifs).encode("utf-8")
+    st.markdown(
+        '<img alt="Schéma du réfrigérateur à absorption couplé au four solaire" '
+        'style="width:100%;height:auto" src="data:image/svg+xml;base64,'
+        + base64.b64encode(svg).decode() + '"/>',
+        unsafe_allow_html=True)
 
 
 def bouton_sortie(label_passer, key, derniere=False):
@@ -391,12 +416,7 @@ def afficher():
         st.header(etape["titre"])
         st.markdown(etape["texte"])
     with droite:
-        svg = schema_svg(etape["actifs"]).encode("utf-8")
-        st.markdown(
-            '<img alt="Schéma du réfrigérateur à absorption couplé au four solaire" '
-            'style="width:100%;height:auto" src="data:image/svg+xml;base64,'
-            + base64.b64encode(svg).decode() + '"/>',
-            unsafe_allow_html=True)
+        afficher_schema(etape["actifs"])
         if etape["actifs"]:
             st.caption("Les éléments en surbrillance sont ceux décrits à cette étape.")
 
@@ -408,7 +428,7 @@ def afficher():
         b[1].button("Suivant ▶", on_click=aller, args=(i + 1,), type="primary",
                     width="stretch")
     else:
-        b[1].button("Suivant : les hypothèses ▶", on_click=vers_hypotheses,
+        b[1].button("Suivant : le système en 3D ▶", on_click=vers_modele,
                     type="primary", width="stretch")
     with b[3]:
         bouton_sortie("Passer l'introduction ⏭", "intro_skip_bas")

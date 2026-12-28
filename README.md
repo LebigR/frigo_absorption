@@ -2,8 +2,10 @@
 
 Projet Transferts Thermiques GM4 — INSA Strasbourg 2026-2027.
 
+Réalisé par BEVERLY Thomas, CHASLOT-DENIZE Ewen et DORGLI Rayan.
+
 Application web qui reprend le simulateur Excel `Simulateur_frigo_absorption.xlsx`
-(onglets **Bière**, **Frigo** et **Optimisation**) : on règle les paramètres avec
+(onglets de la **boisson**, **Frigo** et **Optimisation**) : on règle les paramètres avec
 des curseurs et les temps de refroidissement, les courbes et les vérifications
 se mettent à jour en direct.
 
@@ -14,6 +16,10 @@ se mettent à jour en direct.
 | `app.py` | Interface (Streamlit) : barre latérale + 4 onglets |
 | `intro.py` | Présentation au démarrage (le projet, le frigo à absorption étape par étape, schéma animé) |
 | `hypotheses.py` | Écran des hypothèses de modélisation (après la présentation, bouton 📐 Hypothèses) |
+| `modelisation.py` | Écran « Modélisation système » : sélecteur 2D / 3D |
+| `maquette_3d.html` | Maquette 3D interactive du système (three.js, chargé depuis internet) |
+| `boissons.py` | Boissons proposées (bière, coca, ice tea, vin, eau) : emoji, ρ, c_p, λ et sources |
+| `savoir_plus.py` | Fenêtre « En savoir plus » : la part de l'IA et la part des étudiants |
 | `equations.py` | Fenêtres « Équations utilisées » de chaque onglet (et démarche d'optimisation) |
 | `model.py` | Toutes les équations, traduites cellule par cellule depuis l'Excel (indépendant de l'interface) |
 | `test_model.py` | Compare `model.py` aux valeurs calculées par l'Excel |
@@ -30,10 +36,20 @@ schéma dont la partie décrite s'allume à chaque étape.
   `?intro=vue`, donc un rechargement de la page ne remontre pas la présentation.
 - **📖 Présentation** (en haut) ou **📖 Revoir la présentation** (barre latérale) :
   réaffiche la présentation depuis le début.
-- Après la présentation viennent les **hypothèses de modélisation** (4 pages : bière,
+- Après la présentation vient le **système en 3D** (sélecteur 3D / 2D). Bouton
+  **🧊 Modélisation système** pour le revoir depuis le simulateur.
+- Viennent ensuite les **hypothèses de modélisation** (4 pages : bière,
   enceinte, ajouts du simulateur, optimisation). Bouton **📐 Hypothèses** pour les revoir.
 - Dans chaque onglet, le bouton **🧮 Équations utilisées** ouvre les équations de la page
   (et la démarche d'optimisation dans l'onglet Optimisation).
+
+## Choix de la boisson
+
+En haut des paramètres (barre latérale), les boutons 🍺 🥤 🧋 🍷 💧 changent la masse
+volumique, la capacité thermique et la conductivité de la boisson. Le contenant et le volume
+restent les mêmes, pour comparer à conditions égales. La bière garde les valeurs du rapport
+(assimilée à de l'eau), donc l'eau donne le même résultat. Pour ajouter une boisson, il suffit
+de compléter `boissons.py`.
 
 ## 1. Lancer l'appli sur ton ordinateur
 

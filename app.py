@@ -10,10 +10,13 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+import boissons
 import equations
 import hypotheses
 import intro
 import model as m
+import modelisation
+import savoir_plus
 
 st.set_page_config(page_title="Simulateur frigo à absorption", page_icon="🍺",
                    layout="wide")
@@ -35,14 +38,29 @@ CONTRAINTES = {"k_V_max": 634.0, "k_phi_max": 50.0, "k_dT_eau_max": 1.0,
 CONST_DEF = m.constantes_par_defaut()
 
 DEFAUTS = {**ENTREES, **CONTRAINTES,
-           **{f"c_{k}": float(v) for k, v in CONST_DEF.items()}}
+           **{f"c_{k}": float(v) for k, v in CONST_DEF.items()},
+           "boisson": boissons.DEFAUT}
 for k, v in DEFAUTS.items():
-    st.session_state.setdefault(k, v)
+    # réaffectation : garde les réglages quand on passe par un autre écran
+    st.session_state[k] = st.session_state.get(k, v)
+st.session_state.setdefault("boisson_active", boissons.DEFAUT)
 
 
 def reinitialiser():
     for k, v in DEFAUTS.items():
         st.session_state[k] = v
+    st.session_state["boisson_active"] = boissons.DEFAUT
+
+
+def choisir_boisson():
+    """Place les propriétés de la boisson choisie dans les constantes du modèle."""
+    ss = st.session_state
+    if ss.boisson is None:                 # nouveau clic sur la boisson déjà active
+        ss.boisson = ss.boisson_active
+        return
+    ss.boisson_active = ss.boisson
+    for k, v in boissons.constantes(ss.boisson).items():
+        ss[f"c_{k}"] = v
 
 
 # --------------------------------------------------------------------------- #
@@ -105,6 +123,9 @@ ecran = intro.ecran_courant()
 if ecran == "intro":
     intro.afficher()
     st.stop()
+if ecran == "modele":
+    modelisation.afficher()
+    st.stop()
 if ecran == "hyp":
     hypotheses.afficher()
     st.stop()
@@ -112,14 +133,21 @@ if ecran == "hyp":
 # --------------------------------------------------------------------------- #
 #  En-tête + barre latérale (entrées communes Bière / Frigo)                   #
 # --------------------------------------------------------------------------- #
-titre, b1, b2 = st.columns([5, 1, 1], vertical_alignment="center")
-titre.title("🍺 Simulateur — Réfrigérateur à absorption + four solaire")
+B = boissons.BOISSONS[st.session_state.boisson_active]
+
+st.title(f"{B['emoji']} Simulateur — Réfrigérateur à absorption + four solaire")
+st.caption("Projet Transferts Thermiques GM4 — INSA Strasbourg 2026-2027 · "
+           "Combien de temps faut-il pour refroidir une boisson ?")
+b1, b2, b3, b4 = st.columns(4)
 b1.button("📖 Présentation", on_click=intro.ouvrir_presentation, width="stretch",
           key="revoir_haut", help="Revoir l'explication du projet et du frigo")
-b2.button("📐 Hypothèses", on_click=intro.ouvrir_hypotheses, width="stretch",
+b2.button("🧊 Modélisation système", on_click=intro.ouvrir_modele, width="stretch",
+          key="modele_haut", help="Voir le système complet en 3D ou en schéma 2D")
+b3.button("📐 Hypothèses", on_click=intro.ouvrir_hypotheses, width="stretch",
           key="hyp_haut", help="Revoir les hypothèses de modélisation")
-st.caption("Projet Transferts Thermiques GM4 — INSA Strasbourg 2026-2027 · "
-           "Combien de temps faut-il pour refroidir des bières ?")
+if b4.button("ℹ️ En savoir plus", width="stretch", key="savoir_plus",
+             help="La part de l'IA et la part des étudiants dans ce projet"):
+    savoir_plus.dialog()
 
 with st.sidebar:
     st.button("📖 Revoir la présentation", on_click=intro.ouvrir_presentation,
@@ -129,6 +157,12 @@ with st.sidebar:
     st.header("Paramètres")
     st.button("↺ Réinitialiser (valeurs du rapport)", on_click=reinitialiser,
               width="stretch")
+    st.pills("Boisson à refroidir", list(boissons.BOISSONS),
+             format_func=boissons.etiquette, key="boisson",
+             on_change=choisir_boisson,
+             help="Change la masse volumique, la capacité thermique et la "
+                  "conductivité de la boisson. Le contenant et le volume restent "
+                  "les mêmes.")
 
     st.subheader("❄️ Enceinte et circuit froid")
     st.slider("Température du tube froid T_tube (°C)", -5.0, 15.0, step=0.5,
@@ -144,9 +178,9 @@ with st.sidebar:
                     key="D_tube",
                     help="Pas entre tubes fixé à 80 mm (onglet Constantes).")
 
-    st.subheader("🍺 Bières")
-    st.slider("Nombre de bières N", 1, 48, key="N")
-    st.number_input("Volume d'une bière V₁ (cL)", min_value=1.0, step=1.0,
+    st.subheader(boissons.etiquette(st.session_state.boisson_active))
+    st.slider("Nombre de boissons N", 1, 48, key="N")
+    st.number_input("Volume d'une boisson V₁ (cL)", min_value=1.0, step=1.0,
                     key="V1")
     c1, c2 = st.columns(2)
     c1.number_input("T initiale T₀ (°C)", step=0.5, key="T0")
@@ -159,17 +193,17 @@ frigo = m.calcul_frigo(ss.T_tube, ss.V, ss.T_amb, ss.T_c, ss.D_tube, C.s_tubes, 
 biere = m.calcul_biere(ss.N, ss.V1, ss.T0, ss.Tf, ss.V, frigo, C)
 
 tab_b, tab_f, tab_o, tab_c = st.tabs(
-    ["🍺 Bière", "❄️ Frigo", "🎯 Optimisation", "📚 Constantes"])
+    [f"{B['emoji']} {B['nom']}", "❄️ Frigo", "🎯 Optimisation", "📚 Constantes"])
 
 # --------------------------------------------------------------------------- #
-#  Onglet BIÈRE                                                                #
+#  Onglet BOISSON                                                              #
 # --------------------------------------------------------------------------- #
 with tab_b:
     t_col, e_col = st.columns([4, 1.2], vertical_alignment="center")
-    t_col.subheader(f"Temps pour refroidir {ss.N} bière{'s' if ss.N > 1 else ''} "
+    t_col.subheader(f"Temps pour refroidir {ss.N} × {fr(ss.V1, 0)} cL {B['de']} "
                     f"de {fr(ss.T0, 1)} °C à {fr(ss.Tf, 1)} °C")
     if e_col.button("🧮 Équations utilisées", key="eq_b", width="stretch"):
-        equations.dialog_biere()
+        equations.dialog_boisson(B, C)
     if biere["statut"].startswith("OK"):
         st.success(f"Calcul valide · air de l'enceinte en régime établi : "
                    f"T_eq = {fr(biere['T_eq'])} °C")
@@ -180,13 +214,13 @@ with tab_b:
     for i, k in enumerate(m.CONTENANTS):
         r = biere["res"][k]
         cols[i].metric(f"{m.NOMS_CONTENANTS[k]}", temps_txt(r["t"]),
-                       help="Modèle couplé : N bières + réchauffement de l'air")
+                       help="Modèle couplé : N boissons + réchauffement de l'air")
         if isinstance(r["t1"], float):
-            cols[i].caption(f"1 bière seule (formule du rapport) : "
+            cols[i].caption(f"Boisson seule (rapport) : "
                             f"{temps_txt(r['t1'])}")
-    cols[2].metric("Coefficient h air/bière", f"{fr(biere['conv']['h'])} W/(m²·K)")
+    cols[2].metric("Coefficient h air/boisson", f"{fr(biere['conv']['h'])} W/(m²·K)")
     cols[3].metric("Nombre de Biot", fr(biere["Bi"], 3))
-    cols[3].caption("✅ Bi < 0,1 : température uniforme dans la bière"
+    cols[3].caption(f"✅ Bi < 0,1 : température uniforme {B['dans']}"
                     if biere["Bi"] < 0.1 else "❌ Bi ≥ 0,1 : modèle à revoir")
 
     t, T = m.courbe_biere(biere)
@@ -209,13 +243,13 @@ with tab_b:
     fig.add_hline(y=biere["T_eq"], line=dict(color=GRIS, dash="dot", width=1),
                   annotation_text=f"T_eq {fr(biere['T_eq'], 1)} °C",
                   annotation_position="bottom right")
-    st.plotly_chart(style_fig(fig, "Temps (h)", "Température des bières (°C)"),
+    st.plotly_chart(style_fig(fig, "Temps (h)", f"Température {B['du']} (°C)"),
                     width="stretch")
 
     with st.expander("Calculs intermédiaires"):
         g, cv, res = biere["geo"], biere["conv"], biere["res"]
         tableau([
-            ["Volume d'une bière", "V₁", fr(g["V1"] * 1e6, 0) + " cm³", "", "V₁ (cL)/10⁵"],
+            ["Volume d'une boisson", "V₁", fr(g["V1"] * 1e6, 0) + " cm³", "", "V₁ (cL)/10⁵"],
             ["Hauteur du cylindre", "H", fr(g["H"], 4), "m", "H = 4·V₁/(π·D²)"],
             ["Surface d'échange", "S", fr(g["S"], 4), "m²", "S = 4·V₁/D + π·D²/2"],
             ["Température d'équilibre de l'air", "T_eq", fr(biere["T_eq"]), "°C", "onglet Frigo"],
@@ -229,7 +263,7 @@ with tab_b:
             ["Coefficient de convection", "h", fr(cv["h"], 3), "W/(m²·K)", "Nu·λ_air/H"],
         ], ["Désignation", "Symbole", "Valeur", "Unité", "Formule"])
         tableau([
-            ["Capacité bière + contenant", "C", fr(res["alu"]["C"], 1), fr(res["verre"]["C"], 1), "J/K"],
+            ["Capacité boisson + contenant", "C", fr(res["alu"]["C"], 1), fr(res["verre"]["C"], 1), "J/K"],
             ["Constante de temps convective", "τ_conv", fr(res["alu"]["tau_conv"], 0), fr(res["verre"]["tau_conv"], 0), "s"],
             ["Constante de temps de charge", "τ_charge = N·C/G_fr", fr(res["alu"]["tau_charge"], 0), fr(res["verre"]["tau_charge"], 0), "s"],
             ["Constante de temps totale", "τ", fr(res["alu"]["tau"], 0), fr(res["verre"]["tau"], 0), "s"],
@@ -319,13 +353,13 @@ with tab_o:
     t_col.subheader("Volume d'enceinte et diamètre des tubes optimaux")
     if e_col.button("🧮 Équations et démarche", key="eq_o", width="stretch"):
         equations.dialog_optim()
-    st.caption("On cherche le **plus petit volume** qui refroidit les bières dans le "
+    st.caption("On cherche le **plus petit volume** qui refroidit les boissons dans le "
                "temps visé (frigo le plus compact), dans la limite d'un frigo "
                "américain. Le diamètre n'a presque pas d'effet thermique : on retient "
                "le **plus petit diamètre normalisé** qui respecte les contraintes "
                "hydrauliques. T₀, V₁, T_amb, T_c et D viennent de la barre latérale ; s = constante.")
     c = st.columns(4)
-    c[0].number_input("Nombre de bières N", min_value=1, max_value=200, step=1, key="o_N")
+    c[0].number_input("Nombre de boissons N", min_value=1, max_value=200, step=1, key="o_N")
     c[1].number_input("Température du tube T_tube (°C)", step=0.5, key="o_T_tube")
     c[2].number_input("Temps visé (h)", min_value=0.1, step=0.5, key="o_t_vise")
     c[3].number_input("Température cible T_f (°C)", step=0.5, key="o_Tf")
@@ -385,7 +419,7 @@ with tab_o:
                               "Temps de refroidissement (h)"),
                     width="stretch")
     st.info("Au-delà d'un certain volume, le temps ne baisse presque plus : c'est la "
-            "convection naturelle autour des bières qui limite. Le vrai levier est "
+            "convection naturelle autour des boissons qui limite. Le vrai levier est "
             "la température du tube.")
 
     st.markdown("##### Choix du diamètre de tube au volume retenu")
@@ -404,8 +438,8 @@ with tab_o:
         a, v = opt["alu"], opt["verre"]
         tableau([
             ["Volume retenu", "V", fr(a["V_retenu"], 1), fr(v["V_retenu"], 1), "L"],
-            ["Conductance bières → air", "N·h·S", fr(a["NhS"], 3), fr(v["NhS"], 3), "W/K"],
-            ["Air à l'introduction des bières", "T_air,0", fr(a["T_air0"]), fr(v["T_air0"]), "°C"],
+            ["Conductance boissons → air", "N·h·S", fr(a["NhS"], 3), fr(v["NhS"], 3), "W/K"],
+            ["Air à l'introduction des boissons", "T_air,0", fr(a["T_air0"]), fr(v["T_air0"]), "°C"],
             ["Puissance extraite au démarrage", "Φ_parois", fr(a["phi_parois"]), fr(v["phi_parois"]), "W"],
             ["Flux à travers l'isolant", "Φ_isol", fr(a["phi_isol"]), fr(v["phi_isol"]), "W"],
             ["Puissance max à évacuer", "Φ_max", fr(a["phi_max"]), fr(v["phi_max"]), "W"],
@@ -423,10 +457,10 @@ with tab_o:
 #  Onglet CONSTANTES ET MODÈLE                                                 #
 # --------------------------------------------------------------------------- #
 GROUPES = [
-    ("Bière (propriétés de l'eau — rapport)", [
-        ("rho_b", "Masse volumique ρ_b (kg/m³)", "Rapport (eau)"),
-        ("cp_b", "Capacité thermique c_p,b (J/(kg·K))", "Rapport (eau)"),
-        ("lambda_b", "Conductivité λ_b (W/(m·K))", "Rapport (eau)"),
+    (f"{B['emoji']} {B['nom']} (boisson choisie dans la barre latérale)", [
+        ("rho_b", "Masse volumique ρ_b (kg/m³)", B["source"]),
+        ("cp_b", "Capacité thermique c_p,b (J/(kg·K))", B["source"]),
+        ("lambda_b", "Conductivité λ_b (W/(m·K))", B["source"]),
     ]),
     ("Contenant", [
         ("D_cont", "Diamètre D (m)", "Canette standard (rapport)"),
@@ -460,8 +494,8 @@ GROUPES = [
         ("s_tubes", "Pas entre deux tubes s (mm)",
          "Valeur fixée à 80 mm (évaporateur tube-sur-tôle : 50 à 100 mm). "
          "Avec s = 80 mm, U_f ≥ 95 % de h_int sur toute la plage de volumes "
-         "(paroi quasi isotherme) ; s entre 60 et 100 mm modifie le temps des "
-         "bières de moins de 1 %."),
+         "(paroi quasi isotherme) ; s entre 60 et 100 mm modifie le temps de "
+         "refroidissement de moins de 1 %."),
     ]),
 ]
 

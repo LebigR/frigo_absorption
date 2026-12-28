@@ -1,20 +1,20 @@
 """
-Fenêtres « 🧮 Équations utilisées » : une par onglet (Bière, Frigo, Optimisation).
+Fenêtres « 🧮 Équations utilisées » : une par onglet (Boisson, Frigo, Optimisation).
 """
 import streamlit as st
 
 NOTE = ("📄 = équation du rapport · ➕ = ajout du simulateur. "
         "Unités SI dans les calculs (températures en K dans β).")
 
-BIERE = r"""
-#### 1. Géométrie et capacité thermique d'une bière 📄
+BOISSON = r"""
+#### 1. Géométrie et capacité thermique d'une boisson 📄
 Cylindre de diamètre $D = 6{,}6$ cm et de volume $V_1$ :
 
 $$H = \frac{4\,V_1}{\pi D^2} \qquad S = \frac{4\,V_1}{D} + \frac{\pi D^2}{2}
-\qquad C = (m\,c_p)_{\text{bière}} + (m\,c_p)_{\text{contenant}}$$
+\qquad C = (m\,c_p)_{\text{boisson}} + (m\,c_p)_{\text{contenant}}$$
 
-#### 2. Bilan d'énergie sur une bière 📄
-Air de l'enceinte à $T_{ef}$, bière à température uniforme $T$ :
+#### 2. Bilan d'énergie sur une boisson 📄
+Air de l'enceinte à $T_{ef}$, boisson à température uniforme $T$ :
 
 $$C\,\frac{dT}{dt} = -\,h\,S\,(T - T_{ef})
 \quad\Longrightarrow\quad
@@ -22,7 +22,7 @@ T(t) = T_{ef} + (T_0 - T_{ef})\,e^{-t/\tau_{conv}}
 \qquad \tau_{conv} = \frac{C}{h\,S}$$
 
 $$t_1 = \tau_{conv}\,\ln\!\left(\frac{T_0 - T_{ef}}{T_f - T_{ef}}\right)
-\qquad \text{(temps pour 1 bière seule, formule du rapport)}$$
+\qquad \text{(temps pour une seule boisson, formule du rapport)}$$
 
 #### 3. Coefficient de convection naturelle (cylindre vertical, Churchill et Chu) 📄
 $$\Delta T = \frac{T_0 - T_f}{\ln\!\left(\dfrac{T_0 - T_{ef}}{T_f - T_{ef}}\right)}
@@ -35,9 +35,9 @@ Nu = \left(0{,}825 + \frac{0{,}387\,Ra^{1/6}}
 {\left[1 + (0{,}492/Pr)^{9/16}\right]^{8/27}}\right)^{2}
 \qquad h = \frac{Nu\;\lambda_{air}}{H}$$
 
-#### 4. N bières dans l'enceinte ➕
-L'air (inertie négligeable) s'équilibre à chaque instant entre les bières et les parois.
-La chaleur traverse deux résistances en série, $\tfrac{1}{N h S}$ (bières → air) et
+#### 4. N boissons dans l'enceinte ➕
+L'air (inertie négligeable) s'équilibre à chaque instant entre les boissons et les parois.
+La chaleur traverse deux résistances en série, $\tfrac{1}{N h S}$ (boissons → air) et
 $\tfrac{1}{G_{fr}}$ (air → parois froides) :
 
 $$N\,C\,\frac{dT}{dt} = -\,\frac{T - T_{eq}}{\dfrac{1}{N h S} + \dfrac{1}{G_{fr}}}
@@ -47,7 +47,7 @@ $$N\,C\,\frac{dT}{dt} = -\,\frac{T - T_{eq}}{\dfrac{1}{N h S} + \dfrac{1}{G_{fr}
 $$\boxed{\,t = \tau\,\ln\!\left(\frac{T_0 - T_{eq}}{T_f - T_{eq}}\right)\,}
 \qquad T_{eq} \text{ et } G_{fr} \text{ viennent de l'onglet Frigo}$$
 
-Avec une seule bière et $G_{fr}$ grand, on retrouve la formule du rapport ($\tau \to \tau_{conv}$).
+Avec une seule boisson et $G_{fr}$ grand, on retrouve la formule du rapport ($\tau \to \tau_{conv}$).
 
 #### 5. Vérification de l'hypothèse de température uniforme 📄
 $$Bi = \frac{h\,(V_1/S)}{\lambda_b} < 0{,}1$$
@@ -101,7 +101,7 @@ $$\Phi_{froid} = \Phi_{porte} + \Phi_{isol}
 OPTIM_DEMARCHE = r"""
 #### Démarche d'optimisation ➕
 
-**Étape 1 : entrées.** Nombre de bières $N$, température du tube $T_{tube}$, temps visé
+**Étape 1 : entrées.** Nombre de boissons $N$, température du tube $T_{tube}$, temps visé
 $t_{visé}$, température cible $T_f$. Les autres données ($T_0$, $V_1$, $T_{amb}$, $T_c$,
 $D$, $s$, constantes) sont reprises des autres onglets.
 
@@ -111,7 +111,7 @@ $$V_{min} = \frac{N\,V_1}{\varphi_{max}}\;(\varphi_{max} = 50\ \%)
 
 **Étape 3 : balayage.** Pour 200 volumes $V$ entre $V_{min}$ et $V_{max}$, on recalcule
 toute la chaîne : $a,\ h_{int},\ U_f,\ K \rightarrow T_{eq},\ G_{fr}$ (onglet Frigo),
-puis $h,\ \tau \rightarrow t(V)$ (onglet Bière) :
+puis $h,\ \tau \rightarrow t(V)$ (onglet de la boisson) :
 
 $$t(V) = \left(\frac{C}{h\,S} + \frac{N\,C}{G_{fr}(V)}\right)
 \ln\!\left(\frac{T_0 - T_{eq}(V)}{T_f - T_{eq}(V)}\right)$$
@@ -121,7 +121,7 @@ le plus compact :
 $$\boxed{\,V_{opt} = \min\{\,V \;:\; t(V) \le t_{visé}\,\}\,}$$
 Si même $V_{max}$ ne suffit pas, il faut allonger $t_{visé}$ ou baisser $T_{tube}$.
 
-**Étape 5 : puissance maximale à évacuer** au volume retenu, au démarrage (bières à $T_0$) :
+**Étape 5 : puissance maximale à évacuer** au volume retenu, au démarrage (boissons à $T_0$) :
 $$T_{air,0} = \frac{U_f S_f\,T_{tube} + K S_p\,T_{amb} + N h S\,T_0}{U_f S_f + K S_p + N h S}$$
 $$\Phi_{max} = U_f S_f\,(T_{air,0} - T_{tube}) + U_{isol} S_f\,(T_{amb} - T_{tube})$$
 
@@ -150,10 +150,18 @@ def _md(texte):
     st.markdown(texte)
 
 
-@st.dialog("🧮 Équations utilisées — Bière", width="large")
-def dialog_biere():
+def _nb(x, d=0):
+    return f"{x:,.{d}f}".replace(",", " ").replace(".", ",")
+
+
+@st.dialog("🧮 Équations utilisées — Boisson", width="large")
+def dialog_boisson(b, c):
+    """b : boisson choisie (boissons.py) ; c : constantes utilisées par le modèle."""
     st.caption(NOTE)
-    _md(BIERE)
+    st.markdown(f"{b['emoji']} **Propriétés utilisées pour {b['la']} :** "
+                f"ρ = {_nb(c.rho_b)} kg/m³, c_p = {_nb(c.cp_b)} J/(kg·K), "
+                f"λ_b = {_nb(c.lambda_b, 2)} W/(m·K).")
+    _md(BOISSON)
 
 
 @st.dialog("🧮 Équations utilisées — Frigo", width="large")
@@ -165,5 +173,5 @@ def dialog_frigo():
 @st.dialog("🧮 Équations utilisées — Optimisation", width="large")
 def dialog_optim():
     st.caption(NOTE + " L'optimisation réutilise toutes les équations des onglets "
-               "Bière et Frigo.")
+               "Boisson et Frigo.")
     _md(OPTIM_DEMARCHE)

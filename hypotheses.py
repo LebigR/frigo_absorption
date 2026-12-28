@@ -87,9 +87,14 @@ ETAPES = [
     ),
     dict(
         titre="➕ Hypothèses ajoutées par le simulateur",
-        intro="Pour aller plus loin que le rapport (plusieurs bières, choix du "
+        intro="Pour aller plus loin que le rapport (plusieurs boissons, choix du "
               "contenant), le simulateur ajoute les hypothèses suivantes.",
         items=[
+            ("Coca, ice tea, vin ou eau à la place de la bière",
+             "Seules ρ, c_p et λ_b changent ; volume et contenant restent les mêmes. "
+             "Coca et ice tea = eau sucrée (10,6 et 4 g pour 100 mL), vin = eau + éthanol "
+             "à 13,5 % vol. L'eau donne le même résultat que la bière, puisque le rapport "
+             "assimile la bière à de l'eau. Bulles négligées.", "simu"),
             ("Plusieurs bières : air en équilibre instantané",
              "L'air a une inertie négligeable : il s'équilibre à chaque instant entre les "
              "bières et les parois. Deux résistances en série : 1/(N·h·S) et 1/G_fr, d'où "
@@ -177,7 +182,7 @@ def afficher():
     st.write("")
     b = st.columns([1, 1.6, 2.4, 1.4])
     if i == 0 and not ss.get("retour_app"):
-        b[0].button("◀ Présentation", on_click=intro.retour_presentation,
+        b[0].button("◀ Système en 3D", on_click=intro.vers_modele,
                     width="stretch")
     else:
         b[0].button("◀ Précédent", on_click=intro.aller, args=(i - 1,),
