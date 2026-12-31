@@ -317,14 +317,14 @@ détaillé : il est résumé par son COP.
 - 🍺 **Boisson** : temps de refroidissement (canette alu ou bouteille verre) et courbe T(t).
 - ☀️ **Soleil** : froid disponible selon l'ensoleillement et température de l'eau T_tube.
 - ❄️ **Frigo** : température d'équilibre, coefficients d'échange, mise en froid, puissance.
-- 🎯 **Optimisation** : **surface de capteur nécessaire** pour un temps visé, avec le volume
-  d'enceinte et le diamètre des tubes qui vont avec.
+- 🎯 **Optimisation** : pour un temps visé, trois grandeurs optimales : la **surface du
+  capteur**, le **volume de l'enceinte** et le **diamètre des tubes**.
 - 📚 **Constantes** : toutes les propriétés physiques, modifiables.
 - 🧮 **Équations utilisées** : dans chaque onglet, un bouton affiche les équations de la page.
+- 📐 **Voir les hypothèses** : toutes les hypothèses faites pour écrire les équations.
 
-Juste après : le **système en 3D**, puis les **hypothèses de modélisation**. Tu peux tout
-revoir à tout moment avec les boutons **📖 Présentation**, **🧊 Modélisation système** et
-**📐 Hypothèses**.
+Juste après : le **système en 3D**, puis le simulateur. Tu peux tout revoir à tout moment avec les
+boutons **📖 Présentation** et **🧊 Modélisation système**.
 """,
     ),
 ]
@@ -355,14 +355,8 @@ def lancer_simulateur():
 
 
 def vers_modele():
-    """De la fin de la présentation (ou du début des hypothèses) vers la 3D."""
+    """De la fin de la présentation vers la 3D."""
     st.session_state.update(ecran="modele", modele_direct=False)
-
-
-def vers_hypotheses():
-    """Du système en 3D vers les hypothèses."""
-    st.session_state.ecran = "hyp"
-    st.session_state.etape = 0
 
 
 def retour_presentation():
@@ -377,7 +371,7 @@ def ouvrir_presentation():
 
 
 def ouvrir_hypotheses():
-    """Callback du bouton « Hypothèses » du simulateur."""
+    """Callback du bouton « Voir les hypothèses » du simulateur."""
     st.session_state.update(ecran="hyp", etape=0, retour_app=True)
 
 

@@ -156,6 +156,8 @@ Si le froid suffit dès le départ, $T_1 = T_0$ et on retrouve la formule de l'o
 
 OPTIM_DEMARCHE = r"""
 #### Démarche d'optimisation ➕
+On cherche trois grandeurs : la **surface du capteur** $S$ et le **volume de l'enceinte** $V$
+(étapes 2 à 4), puis le **diamètre des tubes** $D_{opt}$ (étapes 5 à 7).
 
 **Étape 1 : entrées.** Ensoleillement $G$, température extérieure $T_{ext}$, temps visé
 $t_{visé}$, nombre de boissons $N$, température cible $T_f$. Les autres données ($T_0$, $V_1$,
@@ -174,7 +176,7 @@ $$t(V,\,Q_{min}) = t_{visé}$$
 Si le délai n'est pas tenu même avec l'eau des tubes à 2 °C du début à la fin, ce volume est
 écarté.
 
-**Étape 4 : surface de capteur.** On garde le volume qui demande le moins de froid :
+**Étape 4 : volume et surface optimaux.** On garde le volume qui demande le moins de froid :
 
 $$\boxed{\,S = \min_V\;\frac{Q_{min}(V)}{COP\;\eta\,G}\,}$$
 

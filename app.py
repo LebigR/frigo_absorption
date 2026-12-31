@@ -125,6 +125,7 @@ st.markdown("""
 .stTabs [role="tablist"] { gap: 0.8rem; }
 .stTabs [role="tab"] { height: auto; padding: 0.6rem 1.3rem; }
 .stTabs [role="tab"] p { font-size: 1.35rem !important; font-weight: 600; }
+[class*="st-key-optim_"] [data-testid="stMetricValue"] { font-size: 1.7rem; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -152,8 +153,8 @@ b1.button("📖 Présentation", on_click=intro.ouvrir_presentation, width="stret
           key="revoir_haut", help="Revoir l'explication du projet et du frigo")
 b2.button("🧊 Modélisation système", on_click=intro.ouvrir_modele, width="stretch",
           key="modele_haut", help="Voir le système complet en 3D ou en schéma 2D")
-b3.button("📐 Hypothèses", on_click=intro.ouvrir_hypotheses, width="stretch",
-          key="hyp_haut", help="Revoir les hypothèses de modélisation")
+b3.button("📐 Voir les hypothèses", on_click=intro.ouvrir_hypotheses, width="stretch",
+          key="hyp_haut", help="Les hypothèses de modélisation du projet")
 if b4.button("ℹ️ En savoir plus", width="stretch", key="savoir_plus",
              help="La part de l'IA et la part des étudiants dans ce projet"):
     savoir_plus.dialog()
@@ -161,7 +162,7 @@ if b4.button("ℹ️ En savoir plus", width="stretch", key="savoir_plus",
 with st.sidebar:
     st.button("📖 Revoir la présentation", on_click=intro.ouvrir_presentation,
               width="stretch")
-    st.button("📐 Revoir les hypothèses", on_click=intro.ouvrir_hypotheses,
+    st.button("📐 Voir les hypothèses", on_click=intro.ouvrir_hypotheses,
               width="stretch")
     st.header("Paramètres")
     st.button("↺ Réinitialiser (valeurs par défaut)", on_click=reinitialiser,
@@ -520,13 +521,18 @@ with tab_f:
 # --------------------------------------------------------------------------- #
 with tab_o:
     t_col, e_col = st.columns([4, 1.2], vertical_alignment="center")
-    t_col.subheader("Quelle surface de capteur pour le temps visé ?")
+    t_col.subheader("Capteur, enceinte et tubes optimaux pour le temps visé")
     if e_col.button("🧮 Équations et démarche", key="eq_o", width="stretch"):
         equations.dialog_optim()
-    st.caption("On cherche la **plus petite surface de capteur** qui refroidit les boissons "
-               "dans le temps visé, avec le volume d'enceinte et la température de tube qui "
-               "vont avec. Le diamètre des tubes est ensuite choisi sur des critères "
-               "hydrauliques. T₀, V₁, T_c et D viennent de la barre latérale.")
+    st.markdown("""
+Pour refroidir les boissons dans le temps visé, on optimise **trois grandeurs** :
+1. ☀️ **La surface du capteur** : la plus petite qui fournit assez de froid.
+2. ❄️ **Le volume de l'enceinte** : celui qui demande le moins de froid. Trop petite, l'enceinte
+   ne tient pas le délai ; trop grande, elle laisse entrer plus de chaleur.
+3. 💧 **Le diamètre des tubes** : le plus petit diamètre normalisé qui respecte les contraintes
+   d'écoulement de l'eau.
+""")
+    st.caption("T₀, V₁, T_c et D (de départ) viennent de la barre latérale.")
     c = st.columns(3)
     c[0].selectbox("Ensoleillement", list(soleil.NIVEAUX), key="o_soleil",
                    format_func=ETIQUETTES_SOLEIL.get)
@@ -563,7 +569,7 @@ with tab_o:
     cols = st.columns(2)
     for i, k in enumerate(m.CONTENANTS):
         o = opt[k]
-        with cols[i].container(border=True):
+        with cols[i].container(border=True, key=f"optim_{k}"):
             st.markdown(f"#### {m.NOMS_CONTENANTS[k]}")
             if not o["faisable"]:
                 if np.isfinite(o["t_mini"]):
@@ -574,25 +580,25 @@ with tab_o:
                     st.error(f"Cible trop froide : l'eau des tubes ne descend pas sous "
                              f"{fr(CS.T_tube_min, 1)} °C.")
                 continue
-            st.metric("Surface de capteur nécessaire",
-                      f"{fr(o['S'])} m²" if soleil_ok else "—",
-                      help="S = froid nécessaire / (COP·η·G)")
-            a, b = st.columns(2)
-            a.metric("Volume de l'enceinte", f"{fr(o['V_opt'], 0)} L",
-                     help="Volume qui demande le moins de froid, donc le plus petit capteur")
-            b.metric("Tube froid T_tube", f"{fr(o['T_tube'], 1)} °C",
-                     help=f"{fr(o['T_tube_debut'], 1)} °C au démarrage, puis l'eau refroidit "
-                          "jusqu'à cette valeur.")
-            a.metric("Froid à fournir", f"{fr(o['Q'], 1)} W")
-            b.metric("Diamètre des tubes", f"{o['tubes']['D_opt']} mm"
-                     if o["tubes"]["D_opt"] else "Aucun D valide")
+            a, b, d = st.columns(3)
+            a.metric("☀️ Capteur", f"{fr(o['S'])} m²" if soleil_ok else "—",
+                     help="Surface du capteur, la plus petite possible : S = froid à fournir / (COP·η·G)")
+            b.metric("❄️ Enceinte", f"{fr(o['V_opt'], 0)} L",
+                     help="Volume de l'enceinte qui demande le moins de froid, donc le plus "
+                          "petit capteur")
+            d.metric("💧 Tubes", f"{o['tubes']['D_opt']} mm"
+                     if o["tubes"]["D_opt"] else "Aucun",
+                     help="Diamètre des tubes : le plus petit diamètre normalisé avec Re ≤ Re_max et ΔP ≤ ΔP_max")
+            st.markdown(f"Froid à fournir : **{fr(o['Q'], 1)} W** · eau des tubes : "
+                        f"**T_tube = {fr(o['T_tube'], 1)} °C** "
+                        f"({fr(o['T_tube_debut'], 1)} °C au démarrage)")
             st.caption(f"Cube de {fr(o['arete_cm'], 0)} cm d'arête · temps vérifié avec ce "
                        f"diamètre : {m.format_h_min(o['t_verif'])} "
                        + ("✅" if o["t_verif"] <= ss.o_t_vise + 0.01 else "❌"))
 
     t_minis = [opt[k]["t_mini"] for k in m.CONTENANTS if np.isfinite(opt[k]["t_mini"])]
     if t_minis and soleil_ok:
-        st.markdown("##### Surface de capteur selon le temps visé")
+        st.markdown("##### ☀️ Surface du capteur selon le temps visé")
         t_fin = max(12.0, 1.5 * ss.o_t_vise, 1.5 * max(t_minis))
         temps = np.unique(np.concatenate([
             *[t * 1.0001 + (t_fin - t) * np.linspace(0, 1, 50) ** 2.5 for t in t_minis],
@@ -635,7 +641,7 @@ with tab_o:
         tableau(lignes, ["Ensoleillement", "G (W/m²)", "η capteur",
                          "Surface canette alu (m²)", "Surface bouteille verre (m²)"])
 
-        with st.expander("Pourquoi ce volume d'enceinte ?"):
+        with st.expander("❄️ Comment le volume de l'enceinte est choisi"):
             fig = go.Figure()
             for k in m.CONTENANTS:
                 if not (opt[k]["faisable"] and soleil_ok):
@@ -658,7 +664,7 @@ with tab_o:
                         "volume qui convient. Au-delà, une enceinte plus grande laisse entrer "
                         "plus de chaleur, donc demande plus de capteur.")
 
-        with st.expander("Choix du diamètre des tubes"):
+        with st.expander("💧 Comment le diamètre des tubes est choisi"):
             st.caption("Valide si Re ≤ Re_max et ΔP ≤ ΔP_max (et D < s). "
                        "Re = 4·ṁ/(π·D·μ) ; ΔP = 128·μ·L·ṁ/(π·ρ·D⁴) (Hagen-Poiseuille).")
             faisables = [k for k in m.CONTENANTS if opt[k]["faisable"]]
@@ -787,4 +793,4 @@ with tab_c:
                                                  help=source or None)
 
     st.info("Les équations sont détaillées dans chaque onglet avec le bouton "
-            "**🧮 Équations utilisées**, et les hypothèses avec le bouton **📐 Hypothèses**.")
+            "**🧮 Équations utilisées**, et les hypothèses avec le bouton **📐 Voir les hypothèses**.")

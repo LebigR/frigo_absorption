@@ -1,6 +1,6 @@
 """
-Écran « Hypothèses de modélisation » : affiché après la présentation et
-réaffichable avec le bouton « 📐 Hypothèses ».
+Écran « Hypothèses de modélisation », ouvert depuis le simulateur avec le bouton
+« 📐 Voir les hypothèses » (il ne fait pas partie de l'introduction).
 
 Chaque hypothèse = (énoncé, justification ou vérification, origine).
 Origine : "rapport" = hypothèse du rapport du groupe ; "simu" = ajoutée par le
@@ -170,8 +170,9 @@ ETAPES = [
     ),
     dict(
         titre="🎯 Hypothèses de l'optimisation",
-        intro="L'onglet Optimisation cherche la plus petite surface de capteur qui refroidit "
-              "les bières dans le temps visé, puis le diamètre de tube adapté.",
+        intro="L'onglet Optimisation cherche trois grandeurs pour refroidir les bières dans le "
+              "temps visé : la surface du capteur, le volume de l'enceinte et le diamètre des "
+              "tubes.",
         items=[
             ("Volume cherché entre V_min et V_max",
              "V_min = N·V₁/50 % (remplissage maximal), V_max = 634 L (taille d'un frigo "
@@ -207,7 +208,7 @@ def afficher():
     haut[0].caption("HYPOTHÈSES DE MODÉLISATION · ce que l'on suppose pour écrire les "
                     "équations du simulateur")
     with haut[1]:
-        intro.bouton_sortie("Passer les hypothèses ⏭", "hyp_skip_top")
+        intro.bouton_sortie("↩ Retour au simulateur", "hyp_skip_top")
     st.progress((i + 1) / n, text=f"Hypothèses {i + 1} / {n}")
 
     st.header(etape["titre"])
@@ -228,15 +229,10 @@ def afficher():
 
     st.write("")
     b = st.columns([1, 1.6, 2.4, 1.4])
-    if i == 0 and not ss.get("retour_app"):
-        b[0].button("◀ Système en 3D", on_click=intro.vers_modele,
-                    width="stretch")
-    else:
-        b[0].button("◀ Précédent", on_click=intro.aller, args=(i - 1,),
-                    disabled=i == 0, width="stretch")
+    b[0].button("◀ Précédent", on_click=intro.aller, args=(i - 1,), disabled=i == 0,
+                width="stretch")
     if i < n - 1:
         b[1].button("Suivant ▶", on_click=intro.aller, args=(i + 1,), type="primary",
                     width="stretch")
     with b[3]:
-        intro.bouton_sortie("Passer les hypothèses ⏭", "hyp_skip_bas",
-                            derniere=(i == n - 1 and not ss.get("retour_app")))
+        intro.bouton_sortie("↩ Retour au simulateur", "hyp_skip_bas")

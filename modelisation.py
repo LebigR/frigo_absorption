@@ -61,7 +61,9 @@ def afficher():
 
     if direct:
         return
+    st.info("Les **hypothèses de modélisation** que nous avons faites sont accessibles à tout "
+            "moment dans le simulateur, avec le bouton **📐 Voir les hypothèses**.")
     b = st.columns([1, 1.6, 2.4, 1.4])
     b[0].button("◀ Précédent", on_click=intro.retour_presentation, width="stretch")
-    b[1].button("Suivant : les hypothèses ▶", on_click=intro.vers_hypotheses,
-                type="primary", width="stretch")
+    with b[1]:                              # dernier écran de l'introduction
+        intro.bouton_sortie("Passer ⏭", "modele_fin", derniere=not ss.get("retour_app"))

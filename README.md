@@ -40,8 +40,8 @@ la vitesse : un capteur plus grand n'y change rien. Par temps nuageux, ce capteu
 - 🧊 Le système complet en **maquette 3D** ou en schéma 2D
 - 🥤 Le choix de la **boisson** : bière, coca, ice tea, vin ou eau
 - ☀️ L'**ensoleillement** à Strasbourg (4 niveaux) et la température extérieure en entrée
-- 🎯 La **surface de capteur nécessaire** pour refroidir les boissons dans un temps donné, avec le
-  volume du frigo et le diamètre des tubes
+- 🎯 Une **optimisation** pour un temps visé : surface du capteur, volume de l'enceinte et diamètre
+  des tubes
 - 📐 Les **hypothèses** et les **équations** utilisées
 
 L'intérieur du frigo à gaz n'est pas simulé : il est résumé par son rendement (COP = 0,2). Le COP

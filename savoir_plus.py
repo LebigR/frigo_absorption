@@ -30,7 +30,7 @@ L'intérieur du frigo à gaz n'est pas modélisé : il est résumé par son rend
 
 **Les hypothèses.** Boisson à température uniforme, rayonnement négligé, écoulement
 laminaire… Celles que le simulateur a ajoutées ensuite sont signalées par un ➕ dans l'écran
-**📐 Hypothèses**.
+**📐 Voir les hypothèses**.
 """
 
 NON_SPECIALISTE = """
