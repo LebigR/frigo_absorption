@@ -1,0 +1,242 @@
+/* Mise en forme du site.
+   Règle de couleur : l'ambre et l'orangé = chaud (soleil, four), le bleu = froid.
+   Tous les textes ont un contraste d'au moins 4,5 avec leur fond.
+   Le mode malvoyant change ces couleurs et ces tailles dans malvoyant.css. */
+:root {
+  --encre: #12263f;        /* texte */
+  --ardoise: #475a70;      /* texte secondaire */
+  --blanc: #ffffff;
+  --givre: #f3f7fa;        /* fond de page */
+  --filet: #c3d0dc;        /* traits fins */
+  --bord: #76899d;         /* bord des champs et des boutons */
+  --froid: #1560bd;
+  --froid-pale: #e4effb;
+  --soleil: #f5a300;
+  --chaleur: #d9541a;
+  --cuivre: #9a4a00;
+  --titres: "Bricolage Grotesque", "Source Sans", sans-serif;
+}
+
+/* ------------------------------------------------------------------ page */
+.stMainBlockContainer { max-width: 1290px; }
+.stSidebar ~ * .stMainBlockContainer { max-width: 1320px; padding-left: 2.5rem; padding-right: 2.5rem; }
+.stMarkdown p, .stMarkdown li { line-height: 1.55; max-width: 80ch; text-wrap: pretty; }
+.stMainBlockContainer :is(h1, h2, h3) { text-wrap: balance; }
+.stTabs .stHorizontalBlock h2:not(.reponse) { padding-top: 0.35rem; }
+/* pas de lien « ancre » (en anglais) derrière les titres */
+[data-testid="stHeaderActionElements"] { display: none; }
+/* le script qui déclare la langue ne doit pas laisser de vide */
+.stElementContainer:has(> .stHtml > script:only-child) { position: absolute; }
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {
+  color: var(--ardoise); opacity: 1;
+}
+[data-testid="stMetric"] { margin-bottom: -0.7rem; }
+.stMarkdown p.sous-titre { font-size: 1.15rem; color: var(--ardoise); margin: 0 0 1rem; text-wrap: balance; }
+.stMarkdown p.pied {
+  border-top: 1px solid var(--filet); margin-top: 1.5rem; padding-top: 1rem;
+  color: var(--ardoise); font-size: 0.9rem; max-width: none;
+}
+.seulement-mobile { display: none; }
+
+/* boutons et choix */
+.stButton button { border-color: var(--bord); }
+.stButton button[data-testid="stBaseButton-tertiary"] { border-color: transparent; }
+.stButton button p, [data-testid="stExpander"] summary p { font-size: 1rem; font-weight: 600; }
+[data-testid="stExpander"] details { background: var(--blanc); }
+[data-testid="stButtonGroup"] button { min-height: 2.35rem; border-color: var(--bord); }
+[data-testid="stButtonGroup"] button p { font-size: 1rem; }
+[data-testid="stNumberInputContainer"], [data-testid="stSelectbox"] [role="group"] { border-color: var(--bord); }
+/* les quatre météos : deux par ligne */
+.st-key-soleil [role="radiogroup"] { display: grid; grid-template-columns: auto auto; justify-content: start; }
+
+/* fenêtre des équations : titres lisibles, équations alignées avec le texte */
+[role="dialog"] .stMarkdown h4 { font-size: 1.15rem; }
+[role="dialog"] .katex-display > .katex { text-align: left; padding-left: 1.5rem; }
+
+/* onglets : ils passent à la ligne au lieu de sortir de l'écran */
+.stTabs [role="tablist"] { gap: 0 0.2rem; flex-wrap: wrap; }
+.stTabs [role="tab"] { height: auto; min-height: 3rem; padding: 0.5rem 1rem; }
+.stTabs [role="tab"] p { font-family: var(--titres); font-size: 1.15rem; font-weight: 700; }
+
+/* interrupteurs « Mode malvoyant » et « Mode expert » */
+.st-key-outils [data-testid="stCheckbox"] {
+  background: var(--blanc); border: 1px solid var(--bord); border-radius: 2rem;
+  padding: 0.35rem 0.9rem;
+}
+.st-key-outils [data-testid="stCheckbox"] p { font-weight: 600; }
+.st-key-outils [data-testid="stCheckbox"]:has(input:focus-visible) {
+  outline: 3px solid var(--froid); outline-offset: 2px;
+}
+
+/* --------------------------------------------------------- mode simple */
+.st-key-choix [data-testid="stWidgetLabel"] p { font-size: 1.08rem; font-weight: 700; }
+.st-key-choix [data-testid="stExpanderDetails"] [data-testid="stWidgetLabel"] p {
+  font-size: 1rem; font-weight: 600;
+}
+.st-key-choix > [data-testid="stVerticalBlock"], .st-key-choix { gap: 1.2rem; }
+.st-key-feuille, .st-key-feuille_materiel {
+  background: var(--blanc); color: var(--encre); gap: 0.9rem;
+  border: 1px solid var(--filet); border-radius: 1rem; padding: 1.7rem 1.9rem 1.6rem;
+}
+
+/* la réponse, en une phrase */
+.stMarkdown h2.reponse {
+  color: var(--encre); font-size: 1.3rem; font-weight: 600; line-height: 1.4;
+  margin: 0; padding: 0;
+}
+.stMarkdown h2.reponse:last-child { margin-bottom: 1rem; }
+.stMarkdown h2.reponse strong {
+  display: block; color: var(--froid); font-size: clamp(3.2rem, 7vw, 4.7rem);
+  font-weight: 800; line-height: 1.12; letter-spacing: -0.02em;
+}
+.stMarkdown h2.reponse.non strong { color: var(--cuivre); font-size: 2.3rem; line-height: 1.25; }
+.stMarkdown p.aussi { color: var(--ardoise); margin: 0.2rem 0 1rem; }
+.stMarkdown p.verdict { font-size: 1.05rem; margin: 0 0 1rem; }
+.stMarkdown p.note { color: var(--ardoise); font-size: 0.9rem; margin: 0 0 1rem; }
+
+/* frise : une boisson par repère de temps, posée sur la clayette du frigo */
+.stMarkdown ol.frise {
+  display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  align-items: end; list-style: none; margin: 1.1rem 0 1rem; padding: 0;
+}
+.frise li {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  margin: 0; padding: 0; font-size: 1rem; max-width: none;
+}
+.frise svg { width: min(3.1rem, 76%); height: auto; overflow: visible; }
+.frise.verre svg { width: min(2.6rem, 68%); }
+.frise b { font-size: 1.05rem; margin-bottom: 0.45rem; white-space: nowrap; }
+.frise span {
+  width: calc(100% + 1px); border-top: 4px solid var(--encre); padding-top: 0.45rem;
+  color: var(--ardoise); white-space: nowrap;
+}
+.frise .arrivee b {
+  background: var(--froid); color: var(--blanc); border-radius: 1rem; padding: 0.05rem 0.6rem;
+}
+.frise .arrivee span { color: var(--encre); font-weight: 700; }
+.corps { fill: var(--c, #dbe4ec); }
+.metal { fill: #dbe4ec; }
+.bande { fill: #ffffff; stroke: var(--encre); stroke-width: 1.6; }
+.corps, .metal { stroke: var(--encre); stroke-width: 2.2; stroke-linejoin: round; }
+.reflet { fill: none; stroke: #ffffff; stroke-opacity: 0.6; stroke-width: 4; stroke-linecap: round; }
+
+/* barres horizontales */
+.stMarkdown ul.barres { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.9rem; }
+.barres li {
+  display: grid; grid-template-columns: 13rem minmax(0, 1fr) 5.4rem;
+  align-items: center; gap: 0.9rem; margin: 0; padding: 0; max-width: none;
+}
+.barres .nom i { font-style: normal; display: inline-block; width: 1.9rem; }
+.barres .piste { height: 1.3rem; background: #dfe8f0; border-radius: 0.25rem; overflow: hidden; }
+.barres .piste i { display: block; height: 100%; }
+.barres b { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.barres .soleil { background: var(--soleil); }
+.barres .chaleur { background: var(--chaleur); }
+.barres .froid { background: var(--froid); }
+.barres .besoin { background: var(--encre); }
+.barres .autre { background: #8fa3b8; }
+.barres li.choisi .nom, .barres li.choisi b { font-weight: 800; }
+
+/* matériel à l'échelle */
+.stMarkdown ul.echelle {
+  --cote: 185px; --u: calc(var(--cote) / var(--m));
+  display: flex; gap: 2rem; list-style: none; margin: 0.2rem 0 1rem; padding: 0;
+}
+.echelle li { margin: 0; padding: 0; flex: 0 1 auto; }
+.echelle .forme { height: var(--cote); display: flex; align-items: flex-end; margin-bottom: 0.7rem; }
+.echelle .forme > div { width: calc(var(--l) * var(--u)); }
+.echelle svg { display: block; width: 100%; height: auto; overflow: visible; }
+.echelle .capteur { fill: #ffd98a; }
+.echelle .frigo { fill: var(--froid-pale); }
+.echelle .boite { fill: var(--soleil); }
+.echelle .capteur, .echelle .frigo, .echelle .boite { stroke: var(--encre); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.echelle .boite { stroke-width: 1.2px; }
+.echelle .maille { fill: none; stroke: var(--cuivre); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.echelle .corps { fill: var(--soleil); }
+.echelle span, .echelle b, .echelle small { display: block; line-height: 1.35; }
+.echelle b { font-family: var(--titres); font-size: 1.9rem; font-weight: 800; line-height: 1.2; }
+.echelle small { color: var(--ardoise); font-size: 0.9rem; }
+
+/* ------------------------------------------- introduction et autres pages */
+.stMarkdown p.bref { font-size: 1.28rem; line-height: 1.5; margin: 0 0 1rem; max-width: 62ch; }
+.stMarkdown h1.accueil { font-size: clamp(2.1rem, 5vw, 3.4rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; padding: 0; margin: 0 0 0.9rem; }
+.schema svg { display: block; width: 100%; height: auto; }
+
+/* le système en quatre blocs, reliés par ce qui passe de l'un à l'autre */
+.stMarkdown ol.blocs { list-style: none; margin: 0.4rem 0 1rem; padding: 0; }
+.blocs li {
+  display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); gap: 1.2rem;
+  position: relative; margin: 0; padding: 0 0 1.7rem; max-width: none;
+}
+.blocs li:last-child { padding-bottom: 0; }
+.blocs li > i {
+  display: grid; place-items: center; width: 4.2rem; height: 4.2rem; border-radius: 50%;
+  background: var(--blanc); border: 4px solid var(--teinte); font-size: 1.9rem; font-style: normal;
+}
+.blocs li:not(:last-child)::before {
+  content: ""; position: absolute; left: calc(2.1rem - 4px); top: 4.2rem; bottom: 0; width: 8px;
+  background: var(--teinte);
+}
+.blocs .chaud { --teinte: var(--chaleur); }
+.blocs .froid { --teinte: var(--froid); }
+.blocs li > div { padding-top: 0.45rem; }
+.blocs b, .blocs span { display: block; }
+.blocs b { font-family: var(--titres); font-size: 1.25rem; line-height: 1.3; }
+.blocs span { font-size: 1.05rem; color: var(--ardoise); }
+
+[class*="st-key-carte_"] {
+  background: var(--blanc); color: var(--encre);
+  border: 1px solid var(--filet); border-radius: 1rem; padding: 1.1rem 1.6rem 1.5rem;
+}
+/* les boutons des deux cartes sont à la même hauteur */
+[class*="st-key-carte_"] > :last-child { margin-top: auto; }
+[class*="st-key-ligne_"] { border-bottom: 1px solid var(--filet); padding: 0.2rem 0 1rem; }
+[class*="st-key-ligne_"] [data-testid="stVerticalBlock"] { gap: 0.1rem; }
+
+/* ------------------------------------------------------------- téléphone */
+@media (max-width: 640px) {
+  .stMainBlockContainer, .stSidebar ~ * .stMainBlockContainer { padding-left: 1rem; padding-right: 1rem; }
+  .stMainBlockContainer h1 { font-size: 1.55rem; }
+  .stMarkdown p.sous-titre { font-size: 1.05rem; margin-bottom: 0.4rem; }
+  .seulement-mobile { display: block; }
+  .stMainBlockContainer .stHorizontalBlock { gap: 1.2rem; }
+  /* Précédent et Suivant côte à côte */
+  .st-key-precedent_suivant .stHorizontalBlock { flex-wrap: nowrap; gap: 0.8rem; }
+  .st-key-precedent_suivant .stColumn { min-width: 0; }
+  .st-key-precedent_suivant .stColumn:last-child { display: none; }
+  .stTabs [role="tablist"] { gap: 0; }
+  .stTabs [role="tab"] { padding: 0.5rem 0.4rem; }
+  .stTabs [role="tab"] p { font-size: 1rem; }
+  .st-key-outils { gap: 0.5rem; }
+  .st-key-outils [data-testid="stCheckbox"] { padding: 0.3rem 0.6rem; }
+  .st-key-outils .stButton button { min-height: 2.2rem; padding: 0.2rem 0.6rem; }
+  .st-key-outils .stButton button p { font-size: 0.9rem; }
+  .st-key-outils [data-testid="stTooltipIcon"] { display: none; }
+  .st-key-feuille, .st-key-feuille_materiel { padding: 1.2rem 1rem; }
+  .frise li { font-size: 0.88rem; }
+  .frise b { font-size: 0.92rem; }
+  .frise .arrivee b { padding: 0.05rem 0.4rem; }
+  .barres li { grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem 0.8rem; }
+  .barres .piste { grid-column: 1 / -1; grid-row: 2; }
+  .stMarkdown ul.echelle { --cote: 118px; gap: 0.8rem; justify-content: space-between; }
+  .echelle b { font-size: 1.35rem; }
+  .echelle span, .echelle small { font-size: 0.86rem; }
+  .stMarkdown p.bref { font-size: 1.15rem; }
+  .stMarkdown h2.reponse { font-size: 1.2rem; }
+  .blocs li { grid-template-columns: 3.4rem minmax(0, 1fr); gap: 0.9rem; }
+  .blocs li > i { width: 3.4rem; height: 3.4rem; font-size: 1.5rem; }
+  .blocs li > div { padding-top: 0.2rem; }
+  .blocs li:not(:last-child)::before { left: calc(1.7rem - 4px); top: 3.4rem; }
+  /* étapes de l'introduction : on ne montre que la partie expliquée, en grand */
+  .schema.zoom {
+    overflow: hidden; aspect-ratio: var(--w) / var(--h);
+    border: 1px solid var(--filet); border-radius: 0.8rem;
+  }
+  .schema.zoom svg {
+    width: calc(100% * 1000 / var(--w));
+    margin: calc(-100% * var(--y) / var(--w)) 0 0 calc(-100% * var(--x) / var(--w));
+  }
+  /* schéma complet : il défile au lieu de rétrécir */
+  .schema:not(.zoom) { overflow-x: auto; }
+  .schema:not(.zoom) svg { width: 780px; }
+}

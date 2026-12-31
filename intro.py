@@ -1,79 +1,91 @@
 """
-Présentation du projet affichée au démarrage de l'application :
-une suite d'étapes qui racontent le fonctionnement du système
-(four solaire → frigo à absorption → circuit d'eau → enceinte → bières),
-avec un schéma dont la partie expliquée s'allume à chaque étape.
+Introduction affichée au démarrage : dix étapes courtes, du soleil jusqu'à la boisson.
+
+Chaque étape dit l'essentiel en deux ou trois phrases (« bref »), à côté du schéma dont la
+partie expliquée s'allume. Le détail (« texte ») est dans un volet à ouvrir. Les deux
+dernières étapes montrent le système en 3D, puis expliquent les modes du simulateur.
 """
-import base64
+from pathlib import Path
 
 import streamlit as st
 
+import affichage
+import reglages
+
 # Membres du groupe, par ordre alphabétique
 AUTEURS = "**BEVERLY Thomas**, **CHASLOT-DENIZE Ewen** et **DORGLI Rayan**"
+PROJET = "Projet de transferts thermiques, GM4, INSA Strasbourg, 2026-2027."
+IMAGE_ACCUEIL = Path(__file__).with_name("accueil.webp")
 
-ORANGE = "#f47230"
-BLEU = "#257de0"
-GRIS = "#7a7a7a"
-VERT = "#2e8b57"
-TEXTE = "#1f1f1f"
-TEXTE2 = "#5c5c5c"
+ORANGE = "#d9541a"
+BLEU = "#1560bd"
+BLEU_CLAIR = "#7ea6cf"
+VERT = "#1f7a4c"
+GRIS = "#66788c"
+TEXTE = "#12263f"
+TEXTE2 = "#3f5166"
 
-TOUS = {"four", "gen", "cond", "det", "evap", "abs", "pompe", "sol", "vap",
-        "eau", "enceinte"}
+# Éléments du schéma, et leur nom pour les lecteurs d'écran
+NOMS = {"four": "le four solaire", "gen": "le générateur", "vap": "la vapeur d'ammoniac",
+        "cond": "le condenseur", "det": "la rencontre avec l'hydrogène",
+        "evap": "l'évaporateur", "gaz": "la boucle d'hydrogène", "abs": "l'absorbeur",
+        "pompe": "la pompe à bulles", "sol": "le retour de l'eau vers l'absorbeur",
+        "eau": "le circuit d'eau froide", "enceinte": "l'intérieur du frigo"}
 
 
 # --------------------------------------------------------------------------- #
 #  Schéma du système (SVG)                                                     #
 # --------------------------------------------------------------------------- #
 def schema_svg(actifs=None) -> str:
-    actifs = TOUS if not actifs else set(actifs)
+    """Sans « actifs » : schéma complet, avec toutes les grandeurs du rapport.
+    Avec « actifs » (étapes de l'introduction) : seuls ces éléments sont allumés, et il y a
+    moins de mots, écrits plus gros."""
+    complet = not actifs
+    actifs = set(NOMS) if complet else set(actifs)
+    taille_titre, taille, petit, inter = (19, 15, 14, 20) if complet else (23, 20, 18.5, 22)
+    demi = 85 if complet else 88                      # demi-largeur des quatre boîtes
+    G, D = 290, 585                                   # milieu des boîtes, à gauche et à droite
 
     def g(nom, contenu):
-        op = 1 if nom in actifs else 0.28
-        return f'<g opacity="{op}">{contenu}</g>'
+        return f'<g opacity="{1 if nom in actifs else 0.25}">{contenu}</g>'
 
-    def boite(x, y, w, h, fond, bord, titre, l1, l2=""):
-        return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" '
-                f'fill="{fond}" stroke="{bord}" stroke-width="2"/>'
-                f'<text x="{x + w / 2}" y="{y + 32}" text-anchor="middle" '
-                f'font-size="17" font-weight="700" fill="{TEXTE}">{titre}</text>'
-                f'<text x="{x + w / 2}" y="{y + 56}" text-anchor="middle" '
-                f'font-size="13" fill="{TEXTE2}">{l1}</text>'
-                f'<text x="{x + w / 2}" y="{y + 75}" text-anchor="middle" '
-                f'font-size="13" fill="{TEXTE2}">{l2}</text>')
+    def texte(x, y, lignes, t=taille, couleur=TEXTE2, gras=False, ancre="middle", pas=inter):
+        gras = ' font-weight="700"' if gras else ""
+        return "".join(
+            f'<text x="{x}" y="{y + i * pas}" text-anchor="{ancre}" font-size="{t}" '
+            f'fill="{couleur}"{gras}>{ligne}</text>' for i, ligne in enumerate(lignes))
 
-    def chaleur(x, y, sens, label, ancre="middle", dx=0):
+    def boite(x, y, fond, bord, titre, lignes):
+        return (f'<rect x="{x - demi}" y="{y}" width="{2 * demi}" height="95" rx="12" '
+                f'fill="{fond}" stroke="{bord}" stroke-width="2.5"/>'
+                + texte(x, y + 31, [titre], taille_titre, TEXTE, True)
+                + texte(x, y + 57, lignes))
+
+    def fleche(x1, y1, x2, y2, couleur, marque, pointille=False):
+        tirets = ' stroke-dasharray="7 4"' if pointille else ""
+        return (f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{couleur}" '
+                f'stroke-width="3"{tirets} marker-end="url(#{marque})"/>')
+
+    def chaleur(x, y, sens, symbole):
         # trois petites flèches ondulées = chaleur rejetée vers l'air
         d = -1 if sens == "haut" else 1
-        s = ""
-        for k in (-22, 0, 22):
-            x0 = x + k
-            s += (f'<path d="M{x0} {y} c7 {d * 5} -7 {d * 9} 0 {d * 14} c7 {d * 5} 0 {d * 10} 0 {d * 14}" '
-                  f'fill="none" stroke="{ORANGE}" stroke-width="2" '
-                  f'marker-end="url(#fo)"/>')
-        ty = y + d * 46 + (4 if d > 0 else 0)
-        s += (f'<text x="{x + dx}" y="{ty}" text-anchor="{ancre}" font-size="13" '
-              f'fill="{TEXTE2}">{label}</text>')
-        return s
+        s = "".join(
+            f'<path d="M{x + k} {y} c7 {d * 5} -7 {d * 9} 0 {d * 14} c7 {d * 5} 0 {d * 10} 0 {d * 14}" '
+            f'fill="none" stroke="{ORANGE}" stroke-width="2" marker-end="url(#fo)"/>'
+            for k in (-22, 0, 22))
+        return s + texte(x, y + d * 46 + (0 if d < 0 else 6 if complet else 10),
+                         ["chaleur rejetée dans l'air" + (f" ({symbole})" if complet else "")])
 
     def canette(x, y):
         return (f'<rect x="{x}" y="{y}" width="18" height="34" rx="4" fill="#f2a600" '
-                f'stroke="#b57b00" stroke-width="1"/>'
+                f'stroke="{TEXTE}" stroke-width="1.2"/>'
                 f'<rect x="{x + 3}" y="{y + 3}" width="12" height="5" rx="1" fill="#ffffff" opacity="0.6"/>')
 
-    defs = (
-        '<defs>'
-        f'<marker id="fo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{ORANGE}"/></marker>'
-        f'<marker id="fb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{BLEU}"/></marker>'
-        f'<marker id="fv" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{VERT}"/></marker>'
-        f'<marker id="fg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{GRIS}"/></marker>'
-        '</defs>'
-    )
-
-    fond = ('<rect x="1" y="1" width="998" height="478" rx="16" fill="#fbfbfa" '
-            'stroke="#e3e3e3"/>'
-            f'<text x="462" y="245" text-anchor="middle" font-size="13" fill="{GRIS}">Même pression totale</text>'
-            f'<text x="462" y="263" text-anchor="middle" font-size="13" fill="{GRIS}">dans tout le circuit</text>')
+    defs = "<defs>" + "".join(
+        f'<marker id="{nom}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" '
+        f'markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{c}"></path></marker>'
+        for nom, c in (("fo", ORANGE), ("fb", BLEU), ("fv", VERT), ("fg", GRIS),
+                       ("fc", BLEU_CLAIR))) + "</defs>"
 
     # Soleil + four solaire
     rayons = "".join(
@@ -82,79 +94,119 @@ def schema_svg(actifs=None) -> str:
         for c, s in [(1, 0), (-1, 0), (0, 1), (0, -1), (0.7, 0.7), (-0.7, 0.7),
                      (0.7, -0.7), (-0.7, -0.7)])
     four = (f'<circle cx="70" cy="58" r="20" fill="#f2a600"/>{rayons}'
-            f'<path d="M22 128 L118 128 L104 178 L36 178 Z" fill="#3b3b3b" stroke="#222" stroke-width="1.5"/>'
-            f'<rect x="30" y="122" width="80" height="8" rx="2" fill="#bfe0ff" stroke="#8fb6d9"/>'
-            f'<text x="70" y="200" text-anchor="middle" font-size="14" font-weight="700" fill="{TEXTE}">Four solaire</text>'
-            f'<line x1="120" y1="152" x2="200" y2="152" stroke="{ORANGE}" stroke-width="3" marker-end="url(#fo)"/>'
-            f'<text x="160" y="142" text-anchor="middle" font-size="13" fill="{TEXTE2}">Q_gen</text>')
+            f'<path d="M22 128 L118 128 L104 178 L36 178 Z" fill="#33465c" stroke="{TEXTE}" stroke-width="1.5"/>'
+            f'<rect x="30" y="122" width="80" height="8" rx="2" fill="#bfe0ff" stroke="#6f93b5"/>'
+            + texte(70, 203, ["Four solaire"], taille_titre - 2, TEXTE, True)
+            + fleche(120, 152, G - demi - 5, 152, ORANGE, "fo")
+            + texte(158, 142, ["chaleur"])
+            + (texte(155, 173, ["Q_gen"], 13) if complet else ""))
 
-    gen = boite(205, 105, 170, 95, "#fde4d6", ORANGE, "Générateur", "chauffé par le four :",
-                "le NH₃ se vaporise")
-    cond = (boite(500, 105, 170, 95, "#fff3e8", ORANGE, "Condenseur", "NH₃ gaz → liquide",
-                  "cède sa chaleur")
-            + chaleur(585, 100, "haut", "Q_cond → air ambiant"))
-    vap = (f'<line x1="375" y1="140" x2="497" y2="140" stroke="{GRIS}" stroke-width="3" marker-end="url(#fg)"/>'
-           f'<text x="437" y="128" text-anchor="middle" font-size="13" fill="{TEXTE2}">NH₃ vapeur</text>'
-           f'<line x1="500" y1="383" x2="378" y2="383" stroke="{BLEU}" stroke-width="3" marker-end="url(#fb)"/>'
-           f'<text x="437" y="402" text-anchor="middle" font-size="13" fill="{TEXTE2}">NH₃ vapeur + H₂</text>'
-           f'<line x1="375" y1="345" x2="497" y2="345" stroke="{VERT}" stroke-width="3" marker-end="url(#fv)"/>'
-           f'<text x="437" y="334" text-anchor="middle" font-size="13" font-weight="700" fill="{VERT}">H₂</text>')
-    det = (f'<line x1="585" y1="200" x2="585" y2="307" stroke="{GRIS}" stroke-width="3" marker-end="url(#fg)"/>'
-           f'<text x="600" y="238" font-size="13" fill="{TEXTE2}">NH₃ liquide,</text>'
-           f'<text x="600" y="255" font-size="13" fill="{TEXTE2}">descend par gravité</text>'
-           f'<circle cx="585" cy="284" r="7" fill="#ffffff" stroke="{VERT}" stroke-width="3"/>'
-           f'<text x="600" y="289" font-size="13" font-weight="700" fill="{VERT}">rencontre l’hydrogène</text>')
-    evap = boite(500, 310, 170, 95, "#dcebfd", BLEU, "Évaporateur", "le NH₃ s'évapore :",
-                 "il produit le froid")
-    absb = (boite(205, 310, 170, 95, "#eeeeee", GRIS, "Absorbeur", "l'eau absorbe",
-                  "la vapeur de NH₃")
-            + chaleur(290, 410, "bas", "Q_abs → air ambiant"))
-    pompe = (f'<line x1="240" y1="310" x2="240" y2="203" stroke="{GRIS}" stroke-width="3" marker-end="url(#fg)"/>'
-             f'<rect x="231" y="222" width="18" height="70" rx="8" fill="#ffffff" stroke="{TEXTE}" stroke-width="1.5"/>'
+    # Frigo à gaz
+    gen = boite(G, 105, "#fde4d6", ORANGE, "Générateur",
+                ["chauffé par le four :", "l'ammoniac s'évapore"] if complet else
+                ["l'ammoniac", "s'évapore"])
+    cond = (boite(D, 105, "#fff3e8", ORANGE, "Condenseur", ["l'ammoniac", "redevient liquide"])
+            + chaleur(D, 100, "haut", "Q_cond"))
+    evap = boite(D, 310, "#dcebfd", BLEU, "Évaporateur",
+                 ["l'ammoniac s'évapore :", "il produit le froid"] if complet else
+                 ["l'ammoniac", "produit le froid"])
+    absb = (boite(G, 310, "#e9eef3", GRIS, "Absorbeur", ["l'eau absorbe", "l'ammoniac"])
+            + chaleur(G, 410, "bas", "Q_abs"))
+    milieu = (G + D) / 2
+    vap = (fleche(G + demi, 146, D - demi - 3, 146, GRIS, "fg")
+           + texte(milieu, 118 if complet else 112, ["vapeur", "d'ammoniac"], petit))
+    gaz = (fleche(D - demi, 383, G + demi + 3, 383, BLEU, "fb")
+           + fleche(G + demi, 345, D - demi - 3, 345, VERT, "fv")
+           + texte(milieu, 335 if complet else 333, ["hydrogène"], petit, VERT, True)
+           + texte(milieu, 403 if complet else 406, ["ammoniac", "+ hydrogène"], petit))
+    det = (fleche(D, 200, D, 307, GRIS, "fg")
+           + texte(D + 15, 233, ["ammoniac liquide,", "descend par gravité"] if complet else
+                   ["ammoniac liquide"], ancre="start")
+           + f'<circle cx="{D}" cy="282" r="7" fill="#ffffff" stroke="{VERT}" stroke-width="3"/>'
+           + texte(D + 15, 287 if complet else 273,
+                   ["rencontre l'hydrogène"] if complet else ["rencontre", "l'hydrogène"],
+                   couleur=VERT, gras=True, ancre="start"))
+    pompe = (fleche(240, 310, 240, 203, GRIS, "fg")
+             + f'<rect x="231" y="222" width="18" height="70" rx="8" fill="#ffffff" stroke="{TEXTE}" stroke-width="1.5"/>'
              + "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="none" stroke="{TEXTE2}" stroke-width="1.5"/>'
                        for x, y, r in ((238, 282, 2.5), (243, 270, 3), (237, 258, 3.5), (242, 245, 4), (238, 232, 3.5)))
-             + f'<text x="220" y="252" text-anchor="end" font-size="13" font-weight="700" fill="{TEXTE}">Pompe à bulles</text>'
-             f'<text x="220" y="270" text-anchor="end" font-size="12" fill="{TEXTE2}">solution riche</text>')
-    sol = (f'<line x1="340" y1="200" x2="340" y2="307" stroke="{GRIS}" stroke-width="3" stroke-dasharray="7 4" marker-end="url(#fg)"/>'
-           f'<text x="324" y="282" text-anchor="end" font-size="12" fill="{TEXTE2}">solution</text>'
-           f'<text x="324" y="297" text-anchor="end" font-size="12" fill="{TEXTE2}">pauvre</text>')
-    eau = (f'<line x1="670" y1="338" x2="790" y2="338" stroke="{BLEU}" stroke-width="3" marker-end="url(#fb)"/>'
-           f'<text x="730" y="328" text-anchor="middle" font-size="12" fill="{TEXTE2}">eau froide</text>'
-           f'<text x="730" y="315" text-anchor="middle" font-size="12" font-weight="700" fill="{BLEU}">T_tube</text>'
-           f'<line x1="790" y1="385" x2="673" y2="385" stroke="#8fb6d9" stroke-width="3" marker-end="url(#fb)"/>'
-           f'<text x="730" y="403" text-anchor="middle" font-size="12" fill="{TEXTE2}">eau réchauffée</text>')
-    tubes = "".join(f'<circle cx="{x}" cy="276" r="4" fill="#c46a2d"/>'
-                    for x in range(812, 965, 16))
-    tubes += "".join(f'<circle cx="806" cy="{y}" r="4" fill="#c46a2d"/>'
-                     for y in range(290, 450, 16))
-    enceinte = (f'<text x="887" y="232" text-anchor="middle" font-size="15" font-weight="700" fill="{TEXTE}">Enceinte (frigo)</text>'
-                f'<rect x="795" y="265" width="190" height="195" rx="8" fill="#eef5fe" stroke="{BLEU}" stroke-width="2"/>'
-                f'<rect x="975" y="265" width="10" height="195" fill="#d9d9d9" stroke="{GRIS}"/>'
-                f'{tubes}'
-                + canette(835, 405) + canette(860, 405) + canette(885, 405) + canette(910, 405)
-                + f'<text x="887" y="312" text-anchor="middle" font-size="12" fill="{TEXTE2}">tôle alu + tubes cuivre</text>'
-                f'<text x="887" y="328" text-anchor="middle" font-size="12" fill="{TEXTE2}">sur 5 faces, isolant PU</text>'
-                f'<text x="887" y="356" text-anchor="middle" font-size="12" fill="{TEXTE2}">air ≈ T_eq</text>'
-                f'<text x="887" y="392" text-anchor="middle" font-size="12" font-weight="700" fill="{TEXTE}">bières</text>'
-                f'<text x="985" y="474" text-anchor="end" font-size="11" fill="{TEXTE2}">porte isolée →</text>')
+             + texte(220, 252, ["Pompe à bulles"] if complet else ["Pompe", "à bulles"],
+                     couleur=TEXTE, gras=True, ancre="end")
+             + (texte(220, 271, ["solution riche"], ancre="end") if complet else ""))
+    sol = (fleche(340, 200, 340, 307, GRIS, "fg", True)
+           + (texte(325, 280, ["solution", "pauvre"], ancre="end") if complet else
+              texte(354, 244, ["l'eau", "redescend"], ancre="start")))
 
-    return ('<svg viewBox="0 0 1000 480" xmlns="http://www.w3.org/2000/svg" '
-            'role="img" aria-label="Schéma du frigo à gaz couplé au four solaire" '
-            'font-family="Arial, Helvetica, sans-serif">'
-            + defs + fond
+    # Circuit d'eau et intérieur du frigo
+    eau = (fleche(D + demi, 338, 790, 338, BLEU, "fb")
+           + (texte(730, 309, ["T_tube"], couleur=BLEU, gras=True) if complet else "")
+           + texte(732, 328 if complet else 325, ["eau froide"], petit)
+           + fleche(790, 385, D + demi + 3, 385, BLEU_CLAIR, "fc")
+           + texte(732, 407, ["eau", "réchauffée"], petit))
+    tubes = "".join(f'<circle cx="{x}" cy="276" r="4" fill="#b4602a"/>'
+                    for x in range(812, 965, 16))
+    tubes += "".join(f'<circle cx="806" cy="{y}" r="4" fill="#b4602a"/>'
+                     for y in range(290, 450, 16))
+    enceinte = (texte(887, 246, ["Intérieur du frigo"], taille_titre - 2, TEXTE, True)
+                + f'<rect x="795" y="265" width="190" height="195" rx="8" fill="#eef5fe" stroke="{BLEU}" stroke-width="2.5"/>'
+                f'<rect x="975" y="265" width="10" height="195" fill="#d3dbe3" stroke="{GRIS}"/>{tubes}'
+                + canette(835, 415) + canette(863, 415) + canette(891, 415) + canette(919, 415)
+                + (texte(891, 312, ["tôle alu + tubes cuivre", "sur 5 faces, isolant PU"], 14)
+                   + texte(891, 362, ["air ≈ T_eq"], 14)
+                   + texte(985, 480, ["porte isolée ↑"], 13, ancre="end") if complet else
+                   texte(893, 312, ["tubes froids"]) + texte(893, 352, ["air froid"]))
+                + texte(891, 402, ["boissons"], couleur=TEXTE, gras=True))
+
+    alt = "Schéma du frigo à absorption couplé au four solaire."
+    if not complet:
+        alt += " En couleur : " + ", ".join(NOMS[n] for n in NOMS if n in actifs) + "."
+    return (f'<svg viewBox="0 0 1000 490" role="img" aria-label="{alt}">{defs}'
+            '<rect x="1" y="1" width="998" height="488" rx="16" fill="#ffffff" stroke="#c3d0dc"/>'
+            + (texte(462, 246, ["Même pression totale", "dans tout le circuit"], 14)
+               if complet else "")
             + g("four", four) + g("gen", gen) + g("vap", vap) + g("cond", cond)
-            + g("det", det) + g("evap", evap) + g("abs", absb) + g("pompe", pompe)
-            + g("sol", sol) + g("eau", eau) + g("enceinte", enceinte)
-            + '</svg>')
+            + g("det", det) + g("evap", evap) + g("gaz", gaz) + g("abs", absb)
+            + g("pompe", pompe) + g("sol", sol) + g("eau", eau) + g("enceinte", enceinte)
+            + "</svg>")
+
+
+def afficher_schema(actifs=None, cadre=None):
+    """cadre = (x, y, largeur, hauteur) : partie du schéma montrée seule sur un téléphone, où
+    le schéma entier serait trop petit pour être lu."""
+    style = ""
+    if cadre:
+        style = ' style="' + ";".join(f"--{n}:{v}" for n, v in zip("xywh", cadre)) + '"'
+    st.markdown(f'<div class="schema{" zoom" if cadre else ""}"{style}>{schema_svg(actifs)}</div>',
+                unsafe_allow_html=True)
+
+
+def afficher_blocs():
+    """Le système en quatre blocs, du soleil à la boisson (orange = chaleur, bleu = froid)."""
+    st.markdown('<ol class="blocs">' + "".join(
+        f'<li class="{classe}"><i aria-hidden="true">{icone}</i>'
+        f'<div><b>{nom}</b><span>{role}</span></div></li>'
+        for classe, icone, nom, role in BLOCS) + "</ol>", unsafe_allow_html=True)
 
 
 # --------------------------------------------------------------------------- #
 #  Contenu des étapes                                                          #
 # --------------------------------------------------------------------------- #
+# Le système en quatre blocs : (couleur, icône, nom, rôle)
+BLOCS = [
+    ("chaud", "☀️", "Le four solaire", "Il concentre les rayons du soleil et fournit de la "
+                                       "chaleur."),
+    ("froid", "❄️", "Le frigo à gaz", "Il transforme cette chaleur en froid, sans électricité."),
+    ("froid", "💧", "Le circuit d'eau", "Une eau très froide circule contre les parois du frigo."),
+    ("froid", "🍺", "L'intérieur du frigo", "Les parois refroidissent l'air, et l'air refroidit "
+                                            "les boissons."),
+]
+
+# actifs = éléments allumés dans le schéma ; cadre = partie montrée sur un téléphone
 ETAPES = [
     dict(
         titre="🍺 Une bière fraîche grâce au soleil ?",
-        actifs=None,
+        bref=("Pas d'électricité, beaucoup de soleil et des boissons tièdes. Peut-on les "
+              "refroidir, et en combien de temps ?"),
         texte="""
 Imagine un endroit sans électricité, en plein été. On a du soleil, et des bières tièdes.
 
@@ -167,15 +219,12 @@ l'ammoniac, alimenté par un **four solaire**.
 Cette application est le **simulateur** du projet : elle part de l'ensoleillement à Strasbourg,
 calcule les échanges thermiques jusqu'aux bières, et donne le temps pour passer de
 **13 °C à 6 °C**, pour une canette en alu ou une bouteille en verre.
-
-*Projet Transferts Thermiques GM4 — INSA Strasbourg 2026-2027.*
-
-Réalisé par """ + AUTEURS + """.
 """,
     ),
     dict(
         titre="🔭 Le système en un coup d'œil",
-        actifs=None,
+        bref=("Le soleil chauffe un four. Cette chaleur fait marcher un frigo sans électricité, "
+              "et le frigo refroidit les boissons."),
         texte="""
 Le système complet tient en quatre blocs :
 
@@ -191,7 +240,10 @@ Les étapes suivantes détaillent le cœur du système : **le frigo à gaz**.
     ),
     dict(
         titre="❓ Un frigo qui marche… à la chaleur ?",
-        actifs={"gen", "abs", "pompe", "sol"},
+        actifs={"gen", "abs", "pompe", "sol"}, cadre=(95, 90, 385, 400),
+        bref=("Un frigo classique a besoin d'un moteur électrique. Celui-ci a seulement besoin de "
+              "chaleur, comme les frigos de camping-car. Aucune pièce ne bouge : il est "
+              "silencieux."),
         texte="""
 Un frigo classique fonctionne avec un **compresseur électrique**. Le frigo à gaz
 (Platen-Munters, type Electrolux) n'en a pas : il fonctionne avec une **source de chaleur**.
@@ -208,8 +260,10 @@ mécanique, ni détendeur, ni aucune pièce mobile** : le frigo est totalement s
 """,
     ),
     dict(
-        titre="① Le générateur : le soleil entre en jeu",
-        actifs={"four", "gen", "vap", "pompe"},
+        titre="🔥 Le générateur : le soleil entre en jeu",
+        actifs={"four", "gen", "vap", "pompe"}, cadre=(0, 8, 505, 312),
+        bref=("Le four chauffe un mélange d'eau et d'ammoniac. L'ammoniac s'évapore le premier et "
+              "quitte l'eau : c'est lui qui va produire le froid."),
         texte="""
 Le **four solaire** chauffe le **générateur** (ou bouilleur), vers **180 °C**. Il contient une
 solution d'eau riche en ammoniac.
@@ -227,8 +281,11 @@ On obtient :
 """,
     ),
     dict(
-        titre="② Le condenseur, puis l'hydrogène",
-        actifs={"vap", "cond", "det"},
+        titre="💨 Le condenseur, puis l'hydrogène",
+        actifs={"vap", "cond", "det"}, cadre=(375, 20, 385, 300),
+        bref=("La vapeur d'ammoniac refroidit au contact de l'air et redevient liquide. Elle "
+              "rencontre ensuite un autre gaz, l'hydrogène, qui lui permet de s'évaporer à très "
+              "basse température."),
         texte="""
 **Au condenseur**, la vapeur d'ammoniac chaude cède sa chaleur **Q_cond** à l'air ambiant à
 travers des ailettes, et redevient **liquide**. Elle descend ensuite par gravité.
@@ -244,8 +301,10 @@ C'est elle qui fixe la température d'évaporation : l'ammoniac peut maintenant 
 """,
     ),
     dict(
-        titre="③ L'évaporateur : là où le froid est produit",
-        actifs={"det", "evap", "eau"},
+        titre="❄️ L'évaporateur : là où le froid est produit",
+        actifs={"det", "evap", "eau"}, cadre=(480, 195, 325, 250),
+        bref=("En s'évaporant, l'ammoniac prend de la chaleur à l'eau qui l'entoure, un peu comme "
+              "la sueur rafraîchit la peau en séchant. L'eau ressort froide."),
         texte="""
 Dans l'**évaporateur**, l'ammoniac **s'évapore dans l'hydrogène**. Pour changer d'état, il a
 besoin d'énergie : la **chaleur latente de vaporisation**. Il la prend au milieu qui l'entoure,
@@ -263,8 +322,10 @@ C'est peu : 100 W de chaleur donnent environ 20 W de froid. Mais cette chaleur e
 """,
     ),
     dict(
-        titre="④ L'absorbeur : on referme la boucle",
-        actifs={"vap", "abs", "pompe", "sol"},
+        titre="🧽 L'absorbeur : on referme la boucle",
+        actifs={"gaz", "abs", "pompe", "sol"}, cadre=(95, 190, 410, 298),
+        bref=("L'eau absorbe à nouveau l'ammoniac, comme une éponge, et le mélange repart vers le "
+              "générateur. Tout recommence, tant qu'il y a du soleil."),
         texte="""
 Le mélange **ammoniac + hydrogène** arrive dans l'**absorbeur**. Il y rencontre la **solution
 pauvre** revenue du générateur : l'eau **absorbe l'ammoniac**, mais pas l'hydrogène.
@@ -282,8 +343,11 @@ Toute l'énergie qui entre arrive sous forme de **chaleur** : il n'y a pas d'él
 """,
     ),
     dict(
-        titre="⑤ Du froid jusqu'à la bière",
-        actifs={"eau", "enceinte"},
+        titre="🍺 Du froid jusqu'à la boisson",
+        actifs={"eau", "enceinte"}, cadre=(668, 222, 332, 248),
+        bref=("L'eau froide circule dans des tubes collés aux parois du frigo. Les parois "
+              "refroidissent l'air, et l'air refroidit les boissons. Cette dernière étape est la "
+              "plus lente."),
         texte="""
 L'eau froide circule dans des **tubes en cuivre** soudés sur une **tôle d'alu** qui tapisse
 5 faces de l'enceinte. La 6ᵉ face, la porte, est seulement isolée.
@@ -303,42 +367,50 @@ $$T(t) = T_{eq} + (T_0 - T_{eq})\\,e^{-t/\\tau}$$
 """,
     ),
     dict(
-        titre="🧮 Ce que fait le simulateur",
-        actifs=None,
+        titre="🧊 Le système complet en 3D",
+        bref="Fais tourner la maquette, ouvre la porte du frigo et clique sur un élément pour "
+             "savoir à quoi il sert.",
+    ),
+    dict(
+        titre="🎛️ Deux modes : simple ou expert",
+        bref="Le simulateur calcule le temps de refroidissement à partir de tes choix. Il a "
+             "deux modes, avec exactement les mêmes calculs.",
         texte="""
 **Le calcul suit la chaleur :** l'ensoleillement et la surface du capteur donnent la chaleur
 fournie au générateur, le **COP** donne le froid disponible, puis on en déduit la température
 de l'eau **T_tube** et le temps de refroidissement. L'intérieur du frigo à gaz n'est pas
 détaillé : il est résumé par son COP.
 
-**Comment utiliser l'application :**
-- **Barre latérale** : choisis la boisson et l'**ensoleillement**, puis règle la température
-  extérieure, la surface du capteur, le volume de l'enceinte, le nombre de boissons…
-- 🍺 **Boisson** : temps de refroidissement (canette alu ou bouteille verre) et courbe T(t).
-- ☀️ **Soleil** : froid disponible selon l'ensoleillement et température de l'eau T_tube.
-- ❄️ **Frigo** : température d'équilibre, coefficients d'échange, mise en froid, puissance.
+**Les onglets :**
+- 🍺 **Ma boisson** : temps de refroidissement, en canette alu ou en bouteille en verre.
 - 🎯 **Optimisation** : pour un temps visé, trois grandeurs optimales : la **surface du
   capteur**, le **volume de l'enceinte** et le **diamètre des tubes**.
+- 📖 **Comprendre** : cette présentation, le système en 3D, les hypothèses, la part de l'IA et
+  les mots à connaître.
+
+**En plus dans le mode expert :**
+- **Barre latérale** : tous les réglages, dont la température de fonctionnement du frigo et le
+  diamètre des tubes.
+- ☀️ **Soleil** : froid disponible selon l'ensoleillement et température de l'eau T_tube.
+- ❄️ **Frigo** : température d'équilibre, coefficients d'échange, mise en froid, puissance.
 - 📚 **Constantes** : toutes les propriétés physiques, modifiables.
 - 🧮 **Équations utilisées** : dans chaque onglet, un bouton affiche les équations de la page.
-- 📐 **Voir les hypothèses** : toutes les hypothèses faites pour écrire les équations.
-
-Juste après : le **système en 3D**, puis le simulateur. Tu peux tout revoir à tout moment avec les
-boutons **📖 Présentation** et **🧊 Modélisation système**.
 """,
     ),
 ]
 
 
 # --------------------------------------------------------------------------- #
-#  Navigation entre les écrans : "intro" (présentation), "modele" (système en   #
+#  Navigation entre les écrans : "intro" (introduction), "modele" (système en   #
 #  3D ou 2D), "hyp" (hypothèses), "app" (simulateur)                            #
 # --------------------------------------------------------------------------- #
 def ecran_courant() -> str:
     ss = st.session_state
     if "ecran" not in ss:
-        # ?intro=vue dans l'adresse : présentation déjà vue dans cet onglet
-        ss.ecran = "app" if st.query_params.get("intro") == "vue" else "intro"
+        # ?intro=vue dans l'adresse : introduction déjà vue dans cet onglet ;
+        # ?mode=expert : lien direct vers le mode expert
+        direct = st.query_params.get("intro") == "vue" or "mode" in st.query_params
+        ss.ecran = "app" if direct else "intro"
         ss.etape = 0
         ss.retour_app = False
     return ss.ecran
@@ -349,88 +421,156 @@ def aller(i):
 
 
 def lancer_simulateur():
-    st.session_state.ecran = "app"
-    st.session_state.etape = 0
+    st.session_state.update(ecran="app", etape=0)
     st.query_params["intro"] = "vue"
 
 
-def vers_modele():
-    """De la fin de la présentation vers la 3D."""
-    st.session_state.update(ecran="modele", modele_direct=False)
-
-
-def retour_presentation():
-    """Du système en 3D vers la dernière étape de la présentation."""
-    st.session_state.ecran = "intro"
-    st.session_state.etape = len(ETAPES) - 1
+def lancer_mode(expert):
+    reglages.ouvrir_mode(expert)
+    st.session_state["onglet"] = reglages.BOISSON
+    lancer_simulateur()
 
 
 def ouvrir_presentation():
-    """Callback du bouton « Présentation » du simulateur."""
     st.session_state.update(ecran="intro", etape=0, retour_app=True)
 
 
 def ouvrir_hypotheses():
-    """Callback du bouton « Voir les hypothèses » du simulateur."""
-    st.session_state.update(ecran="hyp", etape=0, retour_app=True)
+    st.session_state.update(ecran="hyp", retour_app=True)
 
 
 def ouvrir_modele():
-    """Callback du bouton « Modélisation système » du simulateur."""
-    st.session_state.update(ecran="modele", retour_app=True, modele_direct=True)
+    st.session_state.update(ecran="modele", retour_app=True)
 
 
-def afficher_schema(actifs=None):
-    svg = schema_svg(actifs).encode("utf-8")
-    st.markdown(
-        '<img alt="Schéma du frigo à gaz couplé au four solaire" '
-        'style="width:100%;height:auto" src="data:image/svg+xml;base64,'
-        + base64.b64encode(svg).decode() + '"/>',
-        unsafe_allow_html=True)
+def bouton_sortie(key, width="content"):
+    """Quitter l'introduction, ou revenir au simulateur si on en vient."""
+    retour = st.session_state.get("retour_app")
+    st.button("Retour au simulateur" if retour else "Aller au simulateur",
+              on_click=lancer_simulateur, width=width, key=key,
+              icon=":material/arrow_back:" if retour else ":material/skip_next:")
 
 
-def bouton_sortie(label_passer, key, derniere=False):
-    """Bouton « Passer » / « Retour au simulateur » / « Lancer le simulateur »."""
-    ss = st.session_state
-    if derniere:
-        label, typ = "🚀 Lancer le simulateur", "primary"
-    elif ss.get("retour_app"):
-        label, typ = "↩ Retour au simulateur", "secondary"
-    else:
-        label, typ = label_passer, "secondary"
-    st.button(label, on_click=lancer_simulateur, type=typ, width="stretch", key=key)
+def outils(sortie=True):
+    """En haut à droite de chaque page : le mode malvoyant et la sortie."""
+    with affichage.barre_outils():
+        affichage.interrupteur_malvoyant()
+        if sortie:
+            bouton_sortie("sortie_haut")
+
+
+# --------------------------------------------------------------------------- #
+#  Affichage des étapes                                                        #
+# --------------------------------------------------------------------------- #
+def _titre(etape):
+    st.title(affichage.typo(etape["titre"]), anchor=False)
+
+
+def _bref(etape):
+    st.markdown(f'<p class="bref">{affichage.typo(etape["bref"])}</p>', unsafe_allow_html=True)
+
+
+def _detail(etape, titre="Voir le détail"):
+    with st.expander(titre, expanded=st.session_state.expert):
+        st.markdown(affichage.typo(etape["texte"]))
+
+
+def _accueil(etape):
+    outils(sortie=False)
+    gauche, droite = st.columns([6, 7], gap="large", vertical_alignment="center")
+    with gauche:
+        titre = affichage.typo(etape["titre"].split(" ", 1)[1])
+        st.markdown(f'<h1 class="accueil">{titre}</h1>', unsafe_allow_html=True)
+        _bref(etape)
+        st.space("small")
+        st.button("Voir comment ça marche", on_click=aller, args=(1,), type="primary",
+                  width="stretch", icon=":material/play_arrow:")
+        bouton_sortie("sortie_accueil", width="stretch")
+    droite.image(IMAGE_ACCUEIL, width="stretch",
+                 alt="Maquette du système : le soleil éclaire un four solaire, relié à un frigo "
+                     "à absorption, qui refroidit l'eau circulant autour d'un frigo ouvert "
+                     "contenant six canettes.")
+    _detail(etape, "Le projet en détail")
+    st.markdown(f'<p class="pied">{PROJET}<br>Réalisé par '
+                + AUTEURS.replace("**", "") + ".</p>", unsafe_allow_html=True)
+
+
+def _etape(etape):
+    # mode malvoyant : le schéma passe sous le texte, sur toute la largeur
+    gauche, droite = ((st.container(), st.container()) if st.session_state.malvoyant else
+                      st.columns([5, 8], gap="large"))
+    with gauche:
+        _titre(etape)
+        _bref(etape)
+        _detail(etape)
+    with droite:
+        if "actifs" in etape:
+            afficher_schema(etape["actifs"], etape["cadre"])
+            st.caption("En couleur : ce que cette étape explique.")
+        else:
+            afficher_blocs()
+
+
+def _systeme_3d(etape):
+    import modelisation                     # ici, car modelisation utilise aussi ce fichier
+    _titre(etape)
+    _bref(etape)
+    modelisation.contenu()
+
+
+def _modes(etape):
+    _titre(etape)
+    _bref(etape)
+    a, b = st.columns(2, gap="medium")
+    with a, st.container(key="carte_simple", height="stretch"):
+        st.header("🙂 Mode simple", anchor=False)
+        st.markdown("""
+Pour découvrir, **sans rien connaître au sujet**.
+- Tu choisis la boisson, le nombre et la météo.
+- Tu vois ta boisson refroidir, heure par heure.
+- Tu peux chercher le matériel qu'il te faut pour être prêt à l'heure.
+""")
+        st.button("Ouvrir le mode simple", on_click=lancer_mode, args=(False,),
+                  type="primary", width="stretch", key="ouvrir_simple")
+    with b, st.container(key="carte_expert", height="stretch"):
+        st.header("🔬 Mode expert", anchor=False)
+        st.markdown("""
+Pour **comprendre et vérifier les calculs**.
+- Tu as accès à tous les réglages, jusqu'aux constantes physiques.
+- Tu vois les équations, les coefficients d'échange et les vérifications.
+- Tu as trois onglets en plus : Soleil, Frigo et Constantes.
+""")
+        st.button("Ouvrir le mode expert", on_click=lancer_mode, args=(True,),
+                  width="stretch", key="ouvrir_expert")
+    st.markdown("""
+- **Changer de mode :** interrupteur **Mode expert**, en haut du simulateur. Tes choix sont gardés.
+- **Tu vois mal ?** L'interrupteur **Mode malvoyant**, en haut de chaque page, agrandit les textes
+  et renforce les contrastes. Il marche avec les deux modes.
+- **Les hypothèses que nous avons faites** sont dans l'onglet **📖 Comprendre** du simulateur, avec
+  le bouton **📐 Voir les hypothèses**.
+""")
+    _detail(etape, "Ce que contient chaque onglet")
 
 
 def afficher():
-    ss = st.session_state
     n = len(ETAPES)
-    i = min(ss.get("etape", 0), n - 1)
-    etape = ETAPES[i]
+    i = min(st.session_state.get("etape", 0), n - 1)
+    if i == 0:
+        _accueil(ETAPES[0])
+        return
 
-    haut = st.columns([4, 1])
-    haut[0].caption("PRÉSENTATION DU PROJET · Frigo à absorption + four solaire")
-    with haut[1]:
-        bouton_sortie("Passer l'introduction ⏭", "intro_skip_top")
-    st.progress((i + 1) / n, text=f"Étape {i + 1} / {n}")
-
-    gauche, droite = st.columns([4, 7], gap="large")
-    with gauche:
-        st.header(etape["titre"])
-        st.markdown(etape["texte"])
+    gauche, droite = st.columns([6, 5], vertical_alignment="center")
+    gauche.progress((i + 1) / n, text=f"Étape {i + 1} sur {n}")
     with droite:
-        afficher_schema(etape["actifs"])
-        if etape["actifs"]:
-            st.caption("Les éléments en surbrillance sont ceux décrits à cette étape.")
+        outils()
 
-    st.write("")
-    b = st.columns([1, 1.6, 2.4, 1.4])
-    b[0].button("◀ Précédent", on_click=aller, args=(i - 1,), disabled=i == 0,
-                width="stretch")
+    (_systeme_3d if i == n - 2 else _modes if i == n - 1 else _etape)(ETAPES[i])
+
+    st.space("small")
+    with st.container(key="precedent_suivant"):
+        b = st.columns([2, 3, 4])
+    b[0].button("Précédent", on_click=aller, args=(i - 1,), width="stretch",
+                icon=":material/arrow_back:")
     if i < n - 1:
-        b[1].button("Suivant ▶", on_click=aller, args=(i + 1,), type="primary",
-                    width="stretch")
-    else:
-        b[1].button("Suivant : le système en 3D ▶", on_click=vers_modele,
-                    type="primary", width="stretch")
-    with b[3]:
-        bouton_sortie("Passer l'introduction ⏭", "intro_skip_bas")
+        b[1].button("Suivant", on_click=aller, args=(i + 1,), type="primary", width="stretch",
+                    icon=":material/arrow_forward:", icon_position="right")

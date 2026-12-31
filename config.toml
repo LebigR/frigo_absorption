@@ -1,5 +1,55 @@
 [browser]
 gatherUsageStats = false
 
+[client]
+# masque le menu technique de Streamlit (en anglais) en haut de la page
+toolbarMode = "minimal"
+
+[server]
+# sert les fichiers du dossier « static » (les polices)
+enableStaticServing = true
+
 [theme]
-primaryColor = "#257de0"
+base = "light"
+primaryColor = "#1560bd"
+backgroundColor = "#f3f7fa"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#12263f"
+borderColor = "#c3d0dc"
+dataframeHeaderBackgroundColor = "#e9f0f6"
+dataframeHeaderTextColor = "#12263f"
+headingFont = "Bricolage Grotesque, sans-serif"
+baseFontSize = 16
+baseRadius = "0.55rem"
+headingFontSizes = ["1.85rem", "1.5rem", "1.25rem", "1.1rem", "1.05rem", "1rem"]
+headingFontWeights = [800, 700, 700, 700, 700, 700]
+metricValueFontSize = "1.7rem"
+paddingTop = "1rem"
+paddingBottom = "3rem"
+
+[theme.sidebar]
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f7fa"
+headingFont = "Bricolage Grotesque, sans-serif"
+
+# Titres
+[[theme.fontFaces]]
+family = "Bricolage Grotesque"
+url = "app/static/bricolage-latin.woff2"
+weight = "200 800"
+style = "normal"
+
+# Mode malvoyant seulement : police du Braille Institute, dessinée pour les personnes
+# qui voient mal. Le navigateur ne la télécharge que si le mode est activé.
+[[theme.fontFaces]]
+family = "Atkinson Hyperlegible Next"
+url = "app/static/atkinson-latin.woff2"
+weight = "200 800"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Atkinson Hyperlegible Next"
+url = "app/static/atkinson-symboles.woff2"
+weight = "200 800"
+style = "normal"
+unicodeRange = "U+2D8-2D9, U+2DB, U+312, U+394, U+3A9, U+3BC, U+3C0, U+2021, U+2030, U+212E, U+2202, U+220F, U+2211, U+2219-221A, U+221E, U+222B, U+2248, U+2260, U+2264-2265, U+25CA"

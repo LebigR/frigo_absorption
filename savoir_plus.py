@@ -4,6 +4,7 @@ Fenêtre « ℹ️ En savoir plus » : la part de l'IA et la part des étudiants
 import streamlit as st
 
 import intro
+from affichage import typo
 
 PART_IA = """
 #### 🤖 La part de l'IA
@@ -70,10 +71,10 @@ def dialog():
     st.markdown("Ce simulateur a été construit avec l'aide d'une intelligence "
                 "artificielle. Voici qui a fait quoi.")
     a, b = st.columns(2, gap="large")
-    a.markdown(PART_IA)
-    b.markdown(PART_ETUDIANTS)
+    a.markdown(typo(PART_IA))
+    b.markdown(typo(PART_ETUDIANTS))
     st.divider()
-    st.markdown(NON_SPECIALISTE)
+    st.markdown(typo(NON_SPECIALISTE))
     a, b = st.columns(2, gap="medium")
-    a.success(POUR_NOUS)
-    b.warning(POUR_LUI)
+    a.success(typo(POUR_NOUS))
+    b.warning(typo(POUR_LUI))

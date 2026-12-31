@@ -1,0 +1,92 @@
+/* Mode malvoyant : chargé après style.css quand l'interrupteur « Mode malvoyant » est activé.
+   Toutes les tailles du site dépendent de la première règle : il suffit de changer ce nombre
+   pour agrandir ou réduire tout l'affichage. Les contrastes dépassent 7 partout. */
+html { font-size: 22px !important; }
+
+:root {
+  --encre: #000000;
+  --ardoise: #1c2b3c;
+  --givre: #ffffff;
+  --filet: #000000;
+  --bord: #000000;
+  --froid: #0b3f87;
+  --froid-pale: #d3e5fb;
+  --chaleur: #b23a00;
+  --cuivre: #6e3000;
+  --titres: "Atkinson Hyperlegible Next", sans-serif;
+}
+
+/* police dessinée pour les personnes malvoyantes (sauf icônes, équations et graphiques) */
+body :not([data-testid="stIconMaterial"], .katex, .katex *, .js-plotly-plot *) {
+  font-family: "Atkinson Hyperlegible Next", sans-serif !important;
+}
+
+/* textes en noir sur fond blanc */
+.stApp, [data-testid="stHeader"]:has([data-testid="stToolbar"]) { background: #ffffff; }
+.stApp, .stSidebar, [role="dialog"], .stApp :is(p, li, h1, h2, h3, h4, h5, h6, label, summary, input,
+  [data-testid="stMetricValue"], [data-testid="stMetricLabel"]) { color: #000000; }
+.stMarkdown p, .stMarkdown li { max-width: 66ch; }
+
+/* contours épais */
+.stButton button, [data-testid="stButtonGroup"] [role="radiogroup"] button,
+[data-testid="stNumberInputContainer"],
+[data-testid="stSelectbox"] [role="group"], [data-testid="stExpander"] details,
+[data-testid="stAlertContainer"], .st-key-outils [data-testid="stCheckbox"],
+.st-key-feuille, .st-key-feuille_materiel, [class*="st-key-carte_"] {
+  border: 2px solid #000000;
+}
+.stButton button[data-testid="stBaseButton-tertiary"] { border-color: transparent; }
+[data-testid="stAlertContainer"] { background: #ffffff; color: #000000; }
+
+/* ce qui est choisi : fond bleu foncé, texte blanc */
+.stButton button[data-testid="stBaseButton-primary"],
+[data-testid="stButtonGroup"] [role="radiogroup"] button[aria-checked="true"] {
+  background: #0b3f87 !important; border-color: #0b3f87;
+}
+.stApp .stButton button[data-testid="stBaseButton-primary"] *,
+.stApp [data-testid="stButtonGroup"] button[aria-checked="true"] * { color: #ffffff; }
+.stTabs [role="tab"][aria-selected="true"] { background: #0b3f87; border-radius: 0.5rem 0.5rem 0 0; }
+.stApp .stTabs [role="tab"][aria-selected="true"] p { color: #ffffff; }
+
+/* l'élément utilisé au clavier est bien visible */
+:focus-visible { outline: 4px solid #b23a00 !important; outline-offset: 3px; }
+
+/* place pour les grands textes : les colonnes passent à la ligne, les boutons aussi */
+.stHorizontalBlock { flex-wrap: wrap; }
+.stColumn { min-width: min(15rem, 100%); }
+.stButton button p { white-space: normal; overflow: visible; word-break: normal; overflow-wrap: normal; }
+.stSidebar { width: 18.5rem !important; }
+
+/* dessins */
+.stMainBlockContainer, .stSidebar ~ * .stMainBlockContainer {
+  max-width: 1560px; padding-left: 2rem; padding-right: 2rem;
+}
+.barres .piste { background: #ffffff; border: 2px solid #000000; }
+.barres .autre { background: #5b6b7d; }
+.barres li { grid-template-columns: 13.5rem minmax(0, 1fr) 5.6rem; }
+.stMarkdown ul.echelle { --cote: 230px; }
+.frise .arrivee b, .stApp .frise .arrivee b { color: #ffffff; }
+.schema svg { max-width: 1300px; }
+.stTable th, .stTable td { border: 1px solid #000000; color: #000000; }
+
+@media (max-width: 640px) {
+  .stMainBlockContainer, .stSidebar ~ * .stMainBlockContainer { padding-left: 0.7rem; padding-right: 0.7rem; }
+  .barres li { grid-template-columns: minmax(0, 1fr) auto; }
+  .stMarkdown h2.reponse strong { font-size: 3rem; }
+  /* la frise devient une liste : une ligne par heure */
+  .stMarkdown ol.frise { grid-template-columns: minmax(0, 1fr); }
+  .frise li {
+    flex-direction: row-reverse; justify-content: space-between; gap: 0.8rem;
+    font-size: 1rem; border-bottom: 2px solid #000000; padding: 0.35rem 0;
+  }
+  .frise svg, .frise.verre svg { width: 1.5rem; }
+  .frise b { font-size: 1.1rem; margin: 0; }
+  .frise span { width: 4.6rem; border: 0; padding: 0; text-align: left; }
+  .frise b { width: 4rem; text-align: right; }
+  .stMarkdown ul.echelle { flex-direction: column; }
+  .echelle .forme { height: auto; }
+  .st-key-soleil [role="radiogroup"] { grid-template-columns: auto; }
+  .st-key-precedent_suivant .stHorizontalBlock { flex-wrap: wrap; }
+  .st-key-precedent_suivant .stColumn { min-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

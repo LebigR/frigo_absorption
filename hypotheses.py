@@ -1,6 +1,7 @@
 """
-Écran « Hypothèses de modélisation », ouvert depuis le simulateur avec le bouton
-« 📐 Voir les hypothèses » (il ne fait pas partie de l'introduction).
+Écran « Hypothèses de modélisation », ouvert depuis l'onglet « Comprendre » avec le bouton
+« 📐 Voir les hypothèses ». L'essentiel d'abord, en mots simples, puis toutes les
+hypothèses, rangées dans cinq volets à ouvrir.
 
 Chaque hypothèse = (énoncé, justification ou vérification, origine).
 Origine : "rapport" = hypothèse du rapport du groupe ; "simu" = ajoutée par le
@@ -9,10 +10,11 @@ simulateur (choix supplémentaire pour traiter N bières, l'optimisation, etc.).
 import streamlit as st
 
 import intro
+from affichage import typo
 
 ETAPES = [
     dict(
-        titre="🍺 Hypothèses — Refroidissement de la bière",
+        titre="🍺 Refroidissement de la bière",
         intro="Modèle « à constante localisée » : chaque bière est un bloc à température "
               "uniforme qui échange avec l'air de l'enceinte par convection naturelle.",
         items=[
@@ -42,11 +44,11 @@ ETAPES = [
              "Sa résistance est très grande devant celles de la bière et du contenant.",
              "rapport"),
             ("Températures : T₀ = 13 °C au départ, cible T_f = 6 °C",
-             "Valeurs par défaut, modifiables dans la barre latérale.", "rapport"),
+             "Valeurs par défaut, modifiables.", "rapport"),
         ],
     ),
     dict(
-        titre="☀️ Hypothèses — Soleil, capteur et frigo à gaz",
+        titre="☀️ Soleil, capteur et frigo à gaz",
         intro="Le soleil fixe la puissance de froid disponible, et donc la température T_tube "
               "de l'eau des tubes : T_tube est un résultat, plus une donnée d'entrée.",
         items=[
@@ -63,8 +65,8 @@ ETAPES = [
              "chauffe du générateur n'est pas compté.", "simu"),
             ("Surface du capteur : S = 0,4 m² pour le calcul de base",
              "Par temps ensoleillé, le générateur reçoit 138 W, comme un frigo à absorption "
-             "de 95 L du commerce (Dometic RM 8400 : 135 W). Valeur modifiable dans la barre "
-             "latérale ; l'onglet Optimisation calcule la surface nécessaire.", "simu"),
+             "de 95 L du commerce (Dometic RM 8400 : 135 W). Valeur modifiable ; "
+             "l'onglet Optimisation calcule la surface nécessaire.", "simu"),
             ("Rendement du capteur : η = η₀ − U·(T_e − T_ext)/G",
              "η₀ = 0,648 et U = 0,483 W/(m²·K), mesurés sur un petit capteur "
              "cylindro-parabolique (Kalogirou et al.). ⚠️ À confirmer : la droite est "
@@ -88,7 +90,7 @@ ETAPES = [
         ],
     ),
     dict(
-        titre="❄️ Hypothèses — Enceinte du frigo",
+        titre="❄️ Enceinte du frigo",
         intro="On cherche la température d'équilibre de l'air et le temps de mise en froid "
               "de l'enceinte, en fonction du volume V et de la température du tube.",
         items=[
@@ -169,7 +171,7 @@ ETAPES = [
         ],
     ),
     dict(
-        titre="🎯 Hypothèses de l'optimisation",
+        titre="🎯 Optimisation",
         intro="L'onglet Optimisation cherche trois grandeurs pour refroidir les bières dans le "
               "temps visé : la surface du capteur, le volume de l'enceinte et le diamètre des "
               "tubes.",
@@ -198,41 +200,40 @@ ETAPES = [
 BADGE = {"rapport": "📄 Rapport", "simu": "➕ Simulateur"}
 
 
+def essentiel():
+    """Les cinq hypothèses qui comptent le plus, sans vocabulaire technique."""
+    cop = round(100 * st.session_state.cs_COP)
+    st.markdown(typo(f"""
+- **La boisson a la même température partout**, du bord jusqu'au centre.
+- **Le soleil ne change pas** pendant le refroidissement : aucun nuage ne passe.
+- **On n'ouvre jamais la porte du frigo**, et les boissons ne touchent pas les parois.
+- **Seul l'air du frigo refroidit les boissons.** Le rayonnement est négligé.
+- **Le frigo transforme {cop} % de la chaleur reçue en froid.** C'est une valeur moyenne, encore à
+  confirmer.
+"""))
+
+
 def afficher():
-    ss = st.session_state
-    n = len(ETAPES)
-    i = min(ss.get("etape", 0), n - 1)
-    etape = ETAPES[i]
+    titre, haut = st.columns(2, vertical_alignment="center")
+    titre.title("📐 Les hypothèses", anchor=False)
+    with haut:
+        intro.outils()
+    st.markdown('<p class="bref">Pour écrire les équations, il faut simplifier la réalité. Voici '
+                'ce que nous supposons.</p>', unsafe_allow_html=True)
 
-    haut = st.columns([4, 1])
-    haut[0].caption("HYPOTHÈSES DE MODÉLISATION · ce que l'on suppose pour écrire les "
-                    "équations du simulateur")
-    with haut[1]:
-        intro.bouton_sortie("↩ Retour au simulateur", "hyp_skip_top")
-    st.progress((i + 1) / n, text=f"Hypothèses {i + 1} / {n}")
+    st.header("L'essentiel", anchor=False)
+    essentiel()
 
-    st.header(etape["titre"])
-    st.markdown(etape["intro"])
-    st.caption("📄 Rapport = hypothèse du rapport du groupe · ➕ Simulateur = hypothèse "
-               "ajoutée par le simulateur · ✅ = hypothèse vérifiée par un calcul "
-               "(détail dans les onglets)")
-
-    cols = st.columns(2, gap="medium")
-    for k, (enonce, justif, origine) in enumerate(etape["items"]):
-        with cols[k % 2].container(border=True):
-            st.markdown(f"**{enonce}**  \n"
-                        f"<span style='font-size:0.8rem;opacity:0.65'>{BADGE[origine]}</span>",
-                        unsafe_allow_html=True)
-            if justif:
-                st.markdown(f"<span style='font-size:0.92rem'>{justif}</span>",
-                            unsafe_allow_html=True)
-
-    st.write("")
-    b = st.columns([1, 1.6, 2.4, 1.4])
-    b[0].button("◀ Précédent", on_click=intro.aller, args=(i - 1,), disabled=i == 0,
-                width="stretch")
-    if i < n - 1:
-        b[1].button("Suivant ▶", on_click=intro.aller, args=(i + 1,), type="primary",
-                    width="stretch")
-    with b[3]:
-        intro.bouton_sortie("↩ Retour au simulateur", "hyp_skip_bas")
+    total = sum(len(e["items"]) for e in ETAPES)
+    st.header(f"Toutes les hypothèses ({total})", anchor=False)
+    st.caption("📄 Rapport = hypothèse du rapport du groupe. ➕ Simulateur = hypothèse ajoutée "
+               "par le simulateur. ✅ = hypothèse vérifiée par un calcul (détail dans le mode "
+               "expert).")
+    for etape in ETAPES:
+        with st.expander(f"{etape['titre']} ({len(etape['items'])})"):
+            st.markdown(typo(etape["intro"]))
+            st.markdown(typo("\n".join(
+                f"- **{enonce}** ({BADGE[origine]})" + (f"  \n  {justif}" if justif else "")
+                for enonce, justif, origine in etape["items"])))
+    st.space("small")
+    intro.bouton_sortie("sortie_bas")
