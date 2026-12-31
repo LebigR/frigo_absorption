@@ -1,12 +1,12 @@
-Polices de ce dossier, toutes deux sous licence SIL Open Font License 1.1.
+Polices du site, toutes deux sous licence SIL Open Font License 1.1.
 
-bricolage-latin.woff2 : Bricolage Grotesque, titres du site
+police_titres.css : Bricolage Grotesque, titres du site
 Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
 
-atkinson-latin.woff2 et atkinson-symboles.woff2 : Atkinson Hyperlegible Next, mode malvoyant
+police_malvoyant.css : Atkinson Hyperlegible Next, mode malvoyant
 Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next)
 
-Les fichiers ne contiennent que les caractères utiles en français.
+Ces versions ne contiennent que les caractères utiles en français.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

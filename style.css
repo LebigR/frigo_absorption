@@ -1,20 +1,54 @@
 /* Mise en forme du site.
-   Règle de couleur : l'ambre et l'orangé = chaud (soleil, four), le bleu = froid.
-   Tous les textes ont un contraste d'au moins 4,5 avec leur fond.
+
+   light-dark(clair, sombre) : la première couleur sert quand le site est en thème clair, la
+   seconde quand il est en thème sombre. Pour changer une couleur, change-la ici.
+   Règle : l'ambre et l'orangé = chaud (soleil, four), le bleu = froid.
+   Tous les textes ont un contraste d'au moins 4,5 avec leur fond, dans les deux thèmes.
    Le mode malvoyant change ces couleurs et ces tailles dans malvoyant.css. */
 :root {
-  --encre: #12263f;        /* texte */
-  --ardoise: #475a70;      /* texte secondaire */
-  --blanc: #ffffff;
-  --givre: #f3f7fa;        /* fond de page */
-  --filet: #c3d0dc;        /* traits fins */
-  --bord: #76899d;         /* bord des champs et des boutons */
-  --froid: #1560bd;
-  --froid-pale: #e4effb;
+  --encre: light-dark(#12263f, #e9f0f7);        /* texte */
+  --ardoise: light-dark(#475a70, #aebdcd);      /* texte secondaire */
+  --carte: light-dark(#ffffff, #182838);        /* fond des cartes et des volets */
+  --filet: light-dark(#c3d0dc, #34485d);        /* traits fins */
+  --bord: light-dark(#76899d, #7e93a9);         /* bord des champs et des boutons */
+  --bouton: light-dark(#1560bd, #2469c4);       /* bouton principal, texte blanc */
+  --froid: light-dark(#1560bd, #82b8f7);
+  --sur-froid: light-dark(#ffffff, #0d1826);    /* texte posé sur --froid */
+  --froid-pale: light-dark(#e4effb, #1c3a5c);
   --soleil: #f5a300;
-  --chaleur: #d9541a;
-  --cuivre: #9a4a00;
+  --chaleur: light-dark(#d9541a, #f07c46);
+  --cuivre: light-dark(#9a4a00, #ffb06b);       /* « il manque du soleil » */
+  --piste: light-dark(#dfe8f0, #2b3d50);        /* fond des barres */
+  --autre: light-dark(#8fa3b8, #8296ab);        /* barres non choisies */
+  --capteur: light-dark(#ffd98a, #e0a93c);
+  --maille: light-dark(#9a4a00, #8a4a10);
+  /* schéma du système */
+  --texte-schema: light-dark(#3f5166, #c3d0dd);
+  --trait: light-dark(#66788c, #93a7bb);
+  --froid-clair: light-dark(#7ea6cf, #6f9ccf);
+  --vert: light-dark(#1f7a4c, #6fd0a0);
+  --tube: light-dark(#b4602a, #d98a4e);
+  --four: light-dark(#33465c, #5a6f86);
+  --porte: light-dark(#d3dbe3, #4a5d71);
+  --boite-chaude: light-dark(#fde4d6, #4b2b1d);
+  --boite-tiede: light-dark(#fff3e8, #3c2b22);
+  --boite-froide: light-dark(#dcebfd, #1b3d63);
+  --boite-neutre: light-dark(#e9eef3, #2c3d4f);
+  --boite-frigo: light-dark(#eef5fe, #16324f);
   --titres: "Bricolage Grotesque", "Source Sans", sans-serif;
+}
+/* Navigateurs d'avant 2024, sans light-dark() : fonds transparents et texte de Streamlit,
+   lisibles dans les deux thèmes. */
+@supports not (color: light-dark(red, red)) {
+  :root {
+    --encre: currentcolor; --ardoise: currentcolor; --carte: transparent; --filet: #7e93a9;
+    --bord: #7e93a9; --bouton: #2469c4; --froid: #3b82d6; --sur-froid: #ffffff;
+    --froid-pale: transparent; --chaleur: #d9641e; --cuivre: currentcolor; --piste: #7e93a940;
+    --autre: #8296ab; --capteur: #e0a93c; --maille: #8a4a10; --texte-schema: currentcolor;
+    --trait: #7e93a9; --froid-clair: #6f9ccf; --vert: #2e9b62; --tube: #c8763c; --four: #5a6f86;
+    --porte: #7e93a9; --boite-chaude: transparent; --boite-tiede: transparent;
+    --boite-froide: transparent; --boite-neutre: transparent; --boite-frigo: transparent;
+  }
 }
 
 /* ------------------------------------------------------------------ page */
@@ -22,14 +56,14 @@
 .stSidebar ~ * .stMainBlockContainer { max-width: 1320px; padding-left: 2.5rem; padding-right: 2.5rem; }
 .stMarkdown p, .stMarkdown li { line-height: 1.55; max-width: 80ch; text-wrap: pretty; }
 .stMainBlockContainer :is(h1, h2, h3) { text-wrap: balance; }
+.stApp :is(h1, h2, h3, h4) { font-family: var(--titres); }
 .stTabs .stHorizontalBlock h2:not(.reponse) { padding-top: 0.35rem; }
 /* pas de lien « ancre » (en anglais) derrière les titres */
 [data-testid="stHeaderActionElements"] { display: none; }
 /* le script qui déclare la langue ne doit pas laisser de vide */
 .stElementContainer:has(> .stHtml > script:only-child) { position: absolute; }
-[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {
-  color: var(--ardoise); opacity: 1;
-}
+[data-testid="stCaptionContainer"] { color: inherit; opacity: 1; }
+[data-testid="stCaptionContainer"] p { color: inherit; opacity: 0.8; }
 [data-testid="stMetric"] { margin-bottom: -0.7rem; }
 .stMarkdown p.sous-titre { font-size: 1.15rem; color: var(--ardoise); margin: 0 0 1rem; text-wrap: balance; }
 .stMarkdown p.pied {
@@ -40,9 +74,13 @@
 
 /* boutons et choix */
 .stButton button { border-color: var(--bord); }
+.stButton button[data-testid="stBaseButton-primary"] {
+  background: var(--bouton); border-color: var(--bouton); color: #ffffff;
+}
+.stButton button[data-testid="stBaseButton-primary"]:hover { filter: brightness(0.88); }
 .stButton button[data-testid="stBaseButton-tertiary"] { border-color: transparent; }
 .stButton button p, [data-testid="stExpander"] summary p { font-size: 1rem; font-weight: 600; }
-[data-testid="stExpander"] details { background: var(--blanc); }
+[data-testid="stExpander"] details { background: var(--carte); }
 [data-testid="stButtonGroup"] button { min-height: 2.35rem; border-color: var(--bord); }
 [data-testid="stButtonGroup"] button p { font-size: 1rem; }
 [data-testid="stNumberInputContainer"], [data-testid="stSelectbox"] [role="group"] { border-color: var(--bord); }
@@ -50,7 +88,7 @@
 .st-key-soleil [role="radiogroup"] { display: grid; grid-template-columns: auto auto; justify-content: start; }
 
 /* fenêtre des équations : titres lisibles, équations alignées avec le texte */
-[role="dialog"] .stMarkdown h4 { font-size: 1.15rem; }
+[role="dialog"] .stMarkdown h3 { font-size: 1.15rem; }
 [role="dialog"] .katex-display > .katex { text-align: left; padding-left: 1.5rem; }
 
 /* onglets : ils passent à la ligne au lieu de sortir de l'écran */
@@ -60,7 +98,7 @@
 
 /* interrupteurs « Mode malvoyant » et « Mode expert » */
 .st-key-outils [data-testid="stCheckbox"] {
-  background: var(--blanc); border: 1px solid var(--bord); border-radius: 2rem;
+  background: var(--carte); border: 1px solid var(--bord); border-radius: 2rem;
   padding: 0.35rem 0.9rem;
 }
 .st-key-outils [data-testid="stCheckbox"] p { font-weight: 600; }
@@ -75,7 +113,7 @@
 }
 .st-key-choix > [data-testid="stVerticalBlock"], .st-key-choix { gap: 1.2rem; }
 .st-key-feuille, .st-key-feuille_materiel {
-  background: var(--blanc); color: var(--encre); gap: 0.9rem;
+  background: var(--carte); color: var(--encre); gap: 0.9rem;
   border: 1px solid var(--filet); border-radius: 1rem; padding: 1.7rem 1.9rem 1.6rem;
 }
 
@@ -111,7 +149,7 @@
   color: var(--ardoise); white-space: nowrap;
 }
 .frise .arrivee b {
-  background: var(--froid); color: var(--blanc); border-radius: 1rem; padding: 0.05rem 0.6rem;
+  background: var(--froid); color: var(--sur-froid); border-radius: 1rem; padding: 0.05rem 0.6rem;
 }
 .frise .arrivee span { color: var(--encre); font-weight: 700; }
 .corps { fill: var(--c, #dbe4ec); }
@@ -127,14 +165,14 @@
   align-items: center; gap: 0.9rem; margin: 0; padding: 0; max-width: none;
 }
 .barres .nom i { font-style: normal; display: inline-block; width: 1.9rem; }
-.barres .piste { height: 1.3rem; background: #dfe8f0; border-radius: 0.25rem; overflow: hidden; }
+.barres .piste { height: 1.3rem; background: var(--piste); border-radius: 0.25rem; overflow: hidden; }
 .barres .piste i { display: block; height: 100%; }
 .barres b { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .barres .soleil { background: var(--soleil); }
 .barres .chaleur { background: var(--chaleur); }
 .barres .froid { background: var(--froid); }
 .barres .besoin { background: var(--encre); }
-.barres .autre { background: #8fa3b8; }
+.barres .autre { background: var(--autre); }
 .barres li.choisi .nom, .barres li.choisi b { font-weight: 800; }
 
 /* matériel à l'échelle */
@@ -146,12 +184,12 @@
 .echelle .forme { height: var(--cote); display: flex; align-items: flex-end; margin-bottom: 0.7rem; }
 .echelle .forme > div { width: calc(var(--l) * var(--u)); }
 .echelle svg { display: block; width: 100%; height: auto; overflow: visible; }
-.echelle .capteur { fill: #ffd98a; }
+.echelle .capteur { fill: var(--capteur); }
 .echelle .frigo { fill: var(--froid-pale); }
 .echelle .boite { fill: var(--soleil); }
 .echelle .capteur, .echelle .frigo, .echelle .boite { stroke: var(--encre); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .echelle .boite { stroke-width: 1.2px; }
-.echelle .maille { fill: none; stroke: var(--cuivre); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.echelle .maille { fill: none; stroke: var(--maille); stroke-width: 1px; vector-effect: non-scaling-stroke; }
 .echelle .corps { fill: var(--soleil); }
 .echelle span, .echelle b, .echelle small { display: block; line-height: 1.35; }
 .echelle b { font-family: var(--titres); font-size: 1.9rem; font-weight: 800; line-height: 1.2; }
@@ -171,7 +209,7 @@
 .blocs li:last-child { padding-bottom: 0; }
 .blocs li > i {
   display: grid; place-items: center; width: 4.2rem; height: 4.2rem; border-radius: 50%;
-  background: var(--blanc); border: 4px solid var(--teinte); font-size: 1.9rem; font-style: normal;
+  background: var(--carte); border: 4px solid var(--teinte); font-size: 1.9rem; font-style: normal;
 }
 .blocs li:not(:last-child)::before {
   content: ""; position: absolute; left: calc(2.1rem - 4px); top: 4.2rem; bottom: 0; width: 8px;
@@ -185,7 +223,7 @@
 .blocs span { font-size: 1.05rem; color: var(--ardoise); }
 
 [class*="st-key-carte_"] {
-  background: var(--blanc); color: var(--encre);
+  background: var(--carte); color: var(--encre);
   border: 1px solid var(--filet); border-radius: 1rem; padding: 1.1rem 1.6rem 1.5rem;
 }
 /* les boutons des deux cartes sont à la même hauteur */

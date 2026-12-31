@@ -17,13 +17,10 @@ AUTEURS = "**BEVERLY Thomas**, **CHASLOT-DENIZE Ewen** et **DORGLI Rayan**"
 PROJET = "Projet de transferts thermiques, GM4, INSA Strasbourg, 2026-2027."
 IMAGE_ACCUEIL = Path(__file__).with_name("accueil.webp")
 
-ORANGE = "#d9541a"
-BLEU = "#1560bd"
-BLEU_CLAIR = "#7ea6cf"
-VERT = "#1f7a4c"
-GRIS = "#66788c"
-TEXTE = "#12263f"
-TEXTE2 = "#3f5166"
+# Couleurs du schéma : définies dans style.css, en clair et en sombre
+ORANGE, BLEU, BLEU_CLAIR = "var(--chaleur)", "var(--froid)", "var(--froid-clair)"
+VERT, GRIS = "var(--vert)", "var(--trait)"
+TEXTE, TEXTE2 = "var(--encre)", "var(--texte-schema)"
 
 # Éléments du schéma, et leur nom pour les lecteurs d'écran
 NOMS = {"four": "le four solaire", "gen": "le générateur", "vap": "la vapeur d'ammoniac",
@@ -94,7 +91,7 @@ def schema_svg(actifs=None) -> str:
         for c, s in [(1, 0), (-1, 0), (0, 1), (0, -1), (0.7, 0.7), (-0.7, 0.7),
                      (0.7, -0.7), (-0.7, -0.7)])
     four = (f'<circle cx="70" cy="58" r="20" fill="#f2a600"/>{rayons}'
-            f'<path d="M22 128 L118 128 L104 178 L36 178 Z" fill="#33465c" stroke="{TEXTE}" stroke-width="1.5"/>'
+            f'<path d="M22 128 L118 128 L104 178 L36 178 Z" fill="var(--four)" stroke="{TEXTE}" stroke-width="1.5"/>'
             f'<rect x="30" y="122" width="80" height="8" rx="2" fill="#bfe0ff" stroke="#6f93b5"/>'
             + texte(70, 203, ["Four solaire"], taille_titre - 2, TEXTE, True)
             + fleche(120, 152, G - demi - 5, 152, ORANGE, "fo")
@@ -102,15 +99,15 @@ def schema_svg(actifs=None) -> str:
             + (texte(155, 173, ["Q_gen"], 13) if complet else ""))
 
     # Frigo à gaz
-    gen = boite(G, 105, "#fde4d6", ORANGE, "Générateur",
+    gen = boite(G, 105, "var(--boite-chaude)", ORANGE, "Générateur",
                 ["chauffé par le four :", "l'ammoniac s'évapore"] if complet else
                 ["l'ammoniac", "s'évapore"])
-    cond = (boite(D, 105, "#fff3e8", ORANGE, "Condenseur", ["l'ammoniac", "redevient liquide"])
+    cond = (boite(D, 105, "var(--boite-tiede)", ORANGE, "Condenseur", ["l'ammoniac", "redevient liquide"])
             + chaleur(D, 100, "haut", "Q_cond"))
-    evap = boite(D, 310, "#dcebfd", BLEU, "Évaporateur",
+    evap = boite(D, 310, "var(--boite-froide)", BLEU, "Évaporateur",
                  ["l'ammoniac s'évapore :", "il produit le froid"] if complet else
                  ["l'ammoniac", "produit le froid"])
-    absb = (boite(G, 310, "#e9eef3", GRIS, "Absorbeur", ["l'eau absorbe", "l'ammoniac"])
+    absb = (boite(G, 310, "var(--boite-neutre)", GRIS, "Absorbeur", ["l'eau absorbe", "l'ammoniac"])
             + chaleur(G, 410, "bas", "Q_abs"))
     milieu = (G + D) / 2
     vap = (fleche(G + demi, 146, D - demi - 3, 146, GRIS, "fg")
@@ -122,12 +119,12 @@ def schema_svg(actifs=None) -> str:
     det = (fleche(D, 200, D, 307, GRIS, "fg")
            + texte(D + 15, 233, ["ammoniac liquide,", "descend par gravité"] if complet else
                    ["ammoniac liquide"], ancre="start")
-           + f'<circle cx="{D}" cy="282" r="7" fill="#ffffff" stroke="{VERT}" stroke-width="3"/>'
+           + f'<circle cx="{D}" cy="282" r="7" fill="var(--carte)" stroke="{VERT}" stroke-width="3"/>'
            + texte(D + 15, 287 if complet else 273,
                    ["rencontre l'hydrogène"] if complet else ["rencontre", "l'hydrogène"],
                    couleur=VERT, gras=True, ancre="start"))
     pompe = (fleche(240, 310, 240, 203, GRIS, "fg")
-             + f'<rect x="231" y="222" width="18" height="70" rx="8" fill="#ffffff" stroke="{TEXTE}" stroke-width="1.5"/>'
+             + f'<rect x="231" y="222" width="18" height="70" rx="8" fill="var(--carte)" stroke="{TEXTE}" stroke-width="1.5"/>'
              + "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="none" stroke="{TEXTE2}" stroke-width="1.5"/>'
                        for x, y, r in ((238, 282, 2.5), (243, 270, 3), (237, 258, 3.5), (242, 245, 4), (238, 232, 3.5)))
              + texte(220, 252, ["Pompe à bulles"] if complet else ["Pompe", "à bulles"],
@@ -143,13 +140,13 @@ def schema_svg(actifs=None) -> str:
            + texte(732, 328 if complet else 325, ["eau froide"], petit)
            + fleche(790, 385, D + demi + 3, 385, BLEU_CLAIR, "fc")
            + texte(732, 407, ["eau", "réchauffée"], petit))
-    tubes = "".join(f'<circle cx="{x}" cy="276" r="4" fill="#b4602a"/>'
+    tubes = "".join(f'<circle cx="{x}" cy="276" r="4" fill="var(--tube)"/>'
                     for x in range(812, 965, 16))
-    tubes += "".join(f'<circle cx="806" cy="{y}" r="4" fill="#b4602a"/>'
+    tubes += "".join(f'<circle cx="806" cy="{y}" r="4" fill="var(--tube)"/>'
                      for y in range(290, 450, 16))
     enceinte = (texte(887, 246, ["Intérieur du frigo"], taille_titre - 2, TEXTE, True)
-                + f'<rect x="795" y="265" width="190" height="195" rx="8" fill="#eef5fe" stroke="{BLEU}" stroke-width="2.5"/>'
-                f'<rect x="975" y="265" width="10" height="195" fill="#d3dbe3" stroke="{GRIS}"/>{tubes}'
+                + f'<rect x="795" y="265" width="190" height="195" rx="8" fill="var(--boite-frigo)" stroke="{BLEU}" stroke-width="2.5"/>'
+                f'<rect x="975" y="265" width="10" height="195" fill="var(--porte)" stroke="{GRIS}"/>{tubes}'
                 + canette(835, 415) + canette(863, 415) + canette(891, 415) + canette(919, 415)
                 + (texte(891, 312, ["tôle alu + tubes cuivre", "sur 5 faces, isolant PU"], 14)
                    + texte(891, 362, ["air ≈ T_eq"], 14)
@@ -161,7 +158,7 @@ def schema_svg(actifs=None) -> str:
     if not complet:
         alt += " En couleur : " + ", ".join(NOMS[n] for n in NOMS if n in actifs) + "."
     return (f'<svg viewBox="0 0 1000 490" role="img" aria-label="{alt}">{defs}'
-            '<rect x="1" y="1" width="998" height="488" rx="16" fill="#ffffff" stroke="#c3d0dc"/>'
+            '<rect x="1" y="1" width="998" height="488" rx="16" fill="var(--carte)" stroke="var(--filet)"/>'
             + (texte(462, 246, ["Même pression totale", "dans tout le circuit"], 14)
                if complet else "")
             + g("four", four) + g("gen", gen) + g("vap", vap) + g("cond", cond)

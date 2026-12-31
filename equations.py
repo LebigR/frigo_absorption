@@ -7,13 +7,13 @@ NOTE = ("📄 = équation du rapport · ➕ = ajout du simulateur. "
         "Unités SI dans les calculs (températures en K dans β).")
 
 BOISSON = r"""
-#### 1. Géométrie et capacité thermique d'une boisson 📄
+### 1. Géométrie et capacité thermique d'une boisson 📄
 Cylindre de diamètre $D = 6{,}6$ cm et de volume $V_1$ :
 
 $$H = \frac{4\,V_1}{\pi D^2} \qquad S = \frac{4\,V_1}{D} + \frac{\pi D^2}{2}
 \qquad C = (m\,c_p)_{\text{boisson}} + (m\,c_p)_{\text{contenant}}$$
 
-#### 2. Bilan d'énergie sur une boisson 📄
+### 2. Bilan d'énergie sur une boisson 📄
 Air de l'enceinte à $T_{ef}$, boisson à température uniforme $T$ :
 
 $$C\,\frac{dT}{dt} = -\,h\,S\,(T - T_{ef})
@@ -24,7 +24,7 @@ T(t) = T_{ef} + (T_0 - T_{ef})\,e^{-t/\tau_{conv}}
 $$t_1 = \tau_{conv}\,\ln\!\left(\frac{T_0 - T_{ef}}{T_f - T_{ef}}\right)
 \qquad \text{(temps pour une seule boisson, formule du rapport)}$$
 
-#### 3. Coefficient de convection naturelle (cylindre vertical, Churchill et Chu) 📄
+### 3. Coefficient de convection naturelle (cylindre vertical, Churchill et Chu) 📄
 $$\Delta T = \frac{T_0 - T_f}{\ln\!\left(\dfrac{T_0 - T_{ef}}{T_f - T_{ef}}\right)}
 \qquad T_{film} = T_{ef} + \frac{\Delta T}{2}
 \qquad \beta = \frac{1}{T_{film}}$$
@@ -35,7 +35,7 @@ Nu = \left(0{,}825 + \frac{0{,}387\,Ra^{1/6}}
 {\left[1 + (0{,}492/Pr)^{9/16}\right]^{8/27}}\right)^{2}
 \qquad h = \frac{Nu\;\lambda_{air}}{H}$$
 
-#### 4. N boissons dans l'enceinte ➕
+### 4. N boissons dans l'enceinte ➕
 L'air (inertie négligeable) s'équilibre à chaque instant entre les boissons et les parois.
 La chaleur traverse deux résistances en série, $\tfrac{1}{N h S}$ (boissons → air) et
 $\tfrac{1}{G_{fr}}$ (air → parois froides) :
@@ -49,23 +49,23 @@ $$\boxed{\,t = \tau\,\ln\!\left(\frac{T_0 - T_{eq}}{T_f - T_{eq}}\right)\,}
 
 Avec une seule boisson et $G_{fr}$ grand, on retrouve la formule du rapport ($\tau \to \tau_{conv}$).
 
-#### 5. Vérification de l'hypothèse de température uniforme 📄
+### 5. Vérification de l'hypothèse de température uniforme 📄
 $$Bi = \frac{h\,(V_1/S)}{\lambda_b} < 0{,}1$$
 """
 
 FRIGO = r"""
-#### 1. Géométrie de l'enceinte cubique 📄
+### 1. Géométrie de l'enceinte cubique 📄
 $$a = H = V^{1/3} \qquad S_{froide} = S_f = 5\,a^2 \qquad S_{porte} = S_p = a^2
 \qquad (m\,c)_{enc} = \rho_{air}\,c_{air}\,V$$
 
-#### 2. Convection naturelle air / paroi 📄
+### 2. Convection naturelle air / paroi 📄
 $$h_{int} = 1{,}42\left(\frac{\Delta T_{ref}}{H}\right)^{1/4}
 \qquad \Delta T_{ref} = \frac{(T_{ext} - T_{tube}) + (T_c - T_{tube})}{2}$$
 
 $\Delta T_{ref}$ n'est pas défini dans le rapport : c'est un choix du simulateur ➕
 (moyenne des écarts air/tube au début et à la fin de la mise en froid).
 
-#### 3. Coefficient global de la paroi froide 📄
+### 3. Coefficient global de la paroi froide 📄
 La tôle entre deux tubes est une ailette de demi-largeur $l$ ; côté eau, écoulement
 laminaire établi ($Nu = 3{,}66$) :
 
@@ -77,10 +77,10 @@ $$\frac{1}{U_f} = \frac{1}{h_{int}\,\eta} + \frac{s}{h_{eau}\,\pi D}$$
 Le rapport simplifie en $U_f \approx h_{int}$ ($\eta \approx 1$, résistance de l'eau
 négligeable). Le simulateur garde la formule complète ; l'écart est d'environ 4 %.
 
-#### 4. Porte isolée 📄
+### 4. Porte isolée 📄
 $$\frac{1}{K} = \frac{1}{h_{int}} + \frac{e_{isol}}{\lambda_{isol}} + \frac{1}{h_{ext}}$$
 
-#### 5. Bilan d'énergie sur l'air de l'enceinte 📄
+### 5. Bilan d'énergie sur l'air de l'enceinte 📄
 $$(m\,c)_{enc}\,\frac{dT}{dt} = K\,S_p\,(T_{ext} - T) - U_f\,S_f\,(T - T_{tube})$$
 
 $$G_{fr} = U_f S_f + K S_p \qquad
@@ -91,7 +91,7 @@ $$t_c = \tau\,\ln\!\left(\frac{T_{ext} - T_{eq}}{T_c - T_{eq}}\right)$$
 
 $T_{tube}$ est calculée dans l'onglet ☀️ Soleil.
 
-#### 6. Puissances en régime établi ➕
+### 6. Puissances en régime établi ➕
 $$\Phi_{porte} = K\,S_p\,(T_{ext} - T_{eq}) \qquad
 \Phi_{isol} = U_{isol}\,S_f\,(T_{ext} - T_{tube}) \quad\text{avec}\quad
 U_{isol} = \frac{1}{e_{isol}/\lambda_{isol} + 1/h_{ext}}$$
@@ -101,7 +101,7 @@ $$\Phi_{froid} = \Phi_{porte} + \Phi_{isol}
 """
 
 SOLEIL = r"""
-#### 1. Du soleil à la chaleur : le capteur ➕
+### 1. Du soleil à la chaleur : le capteur ➕
 Rayonnement direct $G$ (W/m²) sur une surface $S$. Le rendement baisse quand le capteur est
 beaucoup plus chaud que l'air extérieur :
 
@@ -114,11 +114,11 @@ $$T_s = \frac{\eta\,S\,G}{q_m\,c_p} + T_e$$
 
 $q_m$ ne joue que sur $T_s$ : la chaleur fournie au générateur est toujours $\eta\,S\,G$.
 
-#### 2. De la chaleur au froid : le frigo à gaz ➕
+### 2. De la chaleur au froid : le frigo à gaz ➕
 $$COP = \frac{Q_{froid}}{Q_{gen}} \quad\Longrightarrow\quad
 \boxed{\,Q_{froid} = COP\;\eta\,S\,G\,}$$
 
-#### 3. Froid nécessaire pour tenir T_tube ➕
+### 3. Froid nécessaire pour tenir T_tube ➕
 L'eau des tubes reçoit la chaleur de l'air (boissons et porte) et celle qui traverse l'isolant
 des parois froides. Avec des boissons à la température $T$ ($S_b$ = surface d'une boisson) :
 
@@ -128,7 +128,7 @@ $$Q_{néc} = U_f S_f\,(T_{air} - T_{tube}) + U_{isol} S_f\,(T_{ext} - T_{tube})$
 
 Le besoin est maximal au démarrage ($T = T_0$), puis il baisse avec les boissons.
 
-#### 4. T_tube, le résultat ➕
+### 4. T_tube, le résultat ➕
 En régime établi (boissons froides, $T_{air} = T_{eq}$) :
 
 $$\boxed{\,K S_p\,(T_{ext} - T_{eq}) + U_{isol} S_f\,(T_{ext} - T_{tube}) = Q_{froid}
@@ -137,7 +137,7 @@ $$\boxed{\,K S_p\,(T_{ext} - T_{eq}) + U_{isol} S_f\,(T_{ext} - T_{tube}) = Q_{f
 - **Assez de soleil** : le frigo se règle à 2 °C (en dessous, l'eau gèlerait).
 - **Pas assez de soleil** : $T_{tube}$ remonte jusqu'à l'équilibre (résolution par dichotomie).
 
-#### 5. Quand le froid manque au démarrage ➕
+### 5. Quand le froid manque au démarrage ➕
 Tant que $Q_{néc} > Q_{froid}$, le frigo tourne à pleine puissance et l'eau des tubes est plus
 chaude que prévu. En éliminant $T_{tube}$ des bilans, on retrouve la même équation que pour la
 boisson, avec d'autres constantes :
@@ -155,7 +155,7 @@ Si le froid suffit dès le départ, $T_1 = T_0$ et on retrouve la formule de l'o
 """
 
 OPTIM_DEMARCHE = r"""
-#### Démarche d'optimisation ➕
+### Démarche d'optimisation ➕
 On cherche trois grandeurs : la **surface du capteur** $S$ et le **volume de l'enceinte** $V$
 (étapes 2 à 4), puis le **diamètre des tubes** $D_{opt}$ (étapes 5 à 7).
 

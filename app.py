@@ -5,7 +5,8 @@ app.py          assemble la page : écrans, en-tête, mode simple ou expert, ong
 reglages.py     valeurs par défaut, changement de mode, calcul complet
 mode_simple.py  l'essentiel, pour tout le monde        mode_expert.py  tous les détails
 comprendre.py   pages d'explication                    affichage.py    nombres et dessins
-style.css       mise en forme                          malvoyant.css   mode malvoyant
+style.css       couleurs et mise en forme              malvoyant.css   mode malvoyant
+theme.py        thèmes clair et sombre de Streamlit
 model.py        calculs de l'Excel                     soleil.py       soleil, capteur, COP
 
 Lancer en local :  python -m streamlit run app.py
@@ -21,17 +22,21 @@ import mode_expert
 import mode_simple
 import modelisation
 import reglages
+import theme
 from affichage import barre_outils, html, interrupteur_malvoyant
 
 ICI = Path(__file__).parent
 st.set_page_config(page_title="Simulateur frigo à absorption", page_icon="🍺", layout="wide")
+theme.appliquer()
 # La page est en français : les lecteurs d'écran la lisent avec le bon accent
 st.html('<script>document.documentElement.lang = "fr";</script>', unsafe_allow_javascript=True)
 
 reglages.initialiser()
 ss = st.session_state
+st.html(ICI / "police_titres.css")
 st.html(ICI / "style.css")
 if ss.malvoyant:
+    st.html(ICI / "police_malvoyant.css")
     st.html(ICI / "malvoyant.css")
 
 # --------------------------------------------------------------------------- #

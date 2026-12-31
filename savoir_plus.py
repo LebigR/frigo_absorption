@@ -7,7 +7,7 @@ import intro
 from affichage import typo
 
 PART_IA = """
-#### 🤖 La part de l'IA
+### 🤖 La part de l'IA
 
 **Un modèle plus poussé.** Elle nous a permis d'aller plus loin que le calcul à la main :
 plusieurs boissons à la fois, canette ou bouteille, recherche du volume et du diamètre
@@ -21,7 +21,7 @@ corrigées et les a peaufinées.
 """
 
 PART_ETUDIANTS = """
-#### 🎓 Notre part
+### 🎓 Notre part
 
 **Le modèle.** Nous avons choisi le système à étudier, les phénomènes à garder et ceux à
 négliger.
@@ -35,7 +35,7 @@ laminaire… Celles que le simulateur a ajoutées ensuite sont signalées par un
 """
 
 NON_SPECIALISTE = """
-#### Et quelqu'un qui n'a pas étudié la thermique ?
+### Et quelqu'un qui n'a pas étudié la thermique ?
 
 Avec une IA, il pourrait obtenir un simulateur qui ressemble au nôtre. La différence est
 ailleurs.

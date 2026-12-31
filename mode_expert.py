@@ -224,7 +224,7 @@ def onglet_soleil(r):
     fig.add_bar(x=[f"{soleil.nom(cle)}<br><b>{fr(x[0]['Q_froid'], 1)} W</b>"
                    for cle, x in niveaux.items()],
                 y=[x[0]["Q_froid"] for x in niveaux.values()], width=0.5,
-                marker=dict(color=[COUL["alu"] if cle == ss.soleil else "#9dbfe4"
+                marker=dict(color=[COUL["alu"] if cle == ss.soleil else "#8296ab"
                                    for cle in niveaux], cornerradius=4),
                 hovertemplate="%{y:.1f} W<extra></extra>")
     fig.add_hline(y=tube["besoin_debut"], line=dict(color=GRIS, dash="dash", width=1.5),

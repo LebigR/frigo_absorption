@@ -43,7 +43,7 @@ la vitesse : un capteur plus grand n'y change rien. Par temps nuageux, ce capteu
 | 👁️ **Malvoyant** ([lien direct](https://frigo-absorption-insagm4.streamlit.app/?affichage=malvoyant)) | Ceux qui voient mal | Textes agrandis et contrastes renforcés, en simple comme en expert |
 
 Les calculs sont les mêmes dans tous les modes. On passe de l'un à l'autre avec les interrupteurs
-en haut de la page.
+en haut de la page. Le site suit aussi le thème clair ou sombre du navigateur.
 
 ## Ce que propose le site
 
@@ -71,9 +71,10 @@ python -m streamlit run app.py
 | `app.py`, `reglages.py` | La page principale, les valeurs par défaut et le changement de mode |
 | `mode_simple.py`, `mode_expert.py` | Les onglets de chaque mode |
 | `intro.py`, `comprendre.py`, `hypotheses.py`, `equations.py`, `modelisation.py`, `savoir_plus.py` | Les pages d'explication |
-| `affichage.py`, `style.css`, `malvoyant.css`, `.streamlit/config.toml` | Les dessins, les couleurs et les polices |
+| `affichage.py` | Les nombres, les graphiques et les dessins |
+| `style.css`, `malvoyant.css`, `theme.py`, `police_titres.css`, `police_malvoyant.css` | Les couleurs (thème clair et thème sombre) et les polices |
 | `test_model.py`, `test_soleil.py` | Les vérifications des calculs |
 
 Fait avec Python, Streamlit, Plotly et three.js, avec l'aide d'une IA (détails dans l'onglet
 « Comprendre » du site, bouton « En savoir plus »). Polices sous licence libre OFL, voir
-`static/LICENCE-polices-OFL.txt`.
+`LICENCE-polices-OFL.txt`.

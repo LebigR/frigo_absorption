@@ -17,10 +17,11 @@ import streamlit as st
 import model as m
 import reglages
 
-# Couleurs des contenants dans les graphiques (contraste et daltonisme vérifiés)
-COUL = {"alu": "#1560bd", "verre": "#c2560c"}
+# Couleurs des contenants dans les graphiques : les mêmes en thème clair et en thème sombre
+# (contraste d'au moins 3 avec les deux fonds, et daltonisme vérifiés)
+COUL = {"alu": "#2878d0", "verre": "#cf5f14"}
 TIRET = {"alu": "solid", "verre": "dash"}      # le trait aussi change, pas que la couleur
-GRIS = "#5d6f83"
+GRIS = "#6f8296"
 POLICE_MALVOYANT = "Atkinson Hyperlegible Next, sans-serif"
 
 
@@ -113,7 +114,8 @@ def afficher_verifs(verifs):
 
 def style_fig(fig, x_titre, y_titre, hauteur=400):
     grand = st.session_state.malvoyant
-    texte = dict(size=22, color="#000000", family=POLICE_MALVOYANT) if grand else dict(size=14)
+    # la couleur des textes est celle du thème, clair ou sombre
+    texte = dict(size=22, family=POLICE_MALVOYANT) if grand else dict(size=14)
     fig.update_layout(
         height=hauteur * (1.35 if grand else 1), margin=dict(l=10, r=10, t=30, b=10),
         hovermode="x unified", hoverlabel_font=texte,
@@ -128,7 +130,7 @@ def style_fig(fig, x_titre, y_titre, hauteur=400):
         fig.update_annotations(font=texte)
         fig.update_traces(line_width=5, selector=dict(type="scatter"))
         fig.update_traces(marker_size=17, selector=dict(type="scatter", mode="markers"))
-        fig.update_shapes(line_width=3, line_color="#000000")
+        fig.update_shapes(line_width=3)
     return fig
 
 
