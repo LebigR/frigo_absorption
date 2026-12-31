@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Frigo solaire en 3D</title>
-<meta name="claude:search" content="Maquette 3D interactive d'un réfrigérateur à absorption ammoniac-eau alimenté par un four solaire. On tourne autour du système, on ouvre la porte du frigo, on retire l'isolant et on clique sur un organe pour lire son rôle. Scène claire posée sur un socle, tuyaux colorés et flèches animées. Visualisation 3D, schéma de principe, diorama.">
+<meta name="claude:search" content="Maquette 3D interactive d'un frigo à gaz (ammoniac, eau, hydrogène) alimenté par un four solaire. On tourne autour du système, on ouvre la porte du frigo, on retire l'isolant et on clique sur un organe pour lire son rôle. Scène claire posée sur un socle, tuyaux colorés et flèches animées. Visualisation 3D, schéma de principe, diorama.">
 <style>
 /* Couleurs reprises du site : orange = chaud, bleu = froid */
 :root{color-scheme:light;--encre:#1f2430;--doux:#525a68;--bleu:#1f6fd0;--papier:#fff}
@@ -66,18 +66,18 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
-const COUL = {soleil:'#f2a600', hp:'#f47230', bp:'#257de0', riche:'#7d4fc0', pauvre:'#b295e0', eau:'#12a9cf', retour:'#86cfe3'};
+const COUL = {soleil:'#f2a600', hp:'#f47230', bp:'#257de0', riche:'#7d4fc0', pauvre:'#b295e0', eau:'#12a9cf', retour:'#86cfe3', h2:'#2e9b62'};
 
 /* ------------------------------------------------------------------ textes */
 const INFO = {
   ensemble:['Du soleil à la boisson fraîche', 'Fais glisser pour tourner, pince ou utilise la molette pour zoomer, et clique sur un organe pour savoir à quoi il sert.'],
-  four:['Four solaire', "Les réflecteurs renvoient le soleil dans une boîte noire fermée par une vitre. La chaleur récupérée part vers le générateur."],
-  gen:['Générateur', "La chaleur du four fait bouillir la solution eau + ammoniac. L'ammoniac, plus volatil, se sépare de l'eau et part en vapeur à haute pression."],
-  cond:['Condenseur', "La vapeur d'ammoniac cède sa chaleur à l'air ambiant à travers les ailettes et redevient liquide."],
-  det:['Détendeur', "L'ammoniac liquide passe de la haute à la basse pression. Il peut alors s'évaporer à très basse température."],
+  four:['Four solaire', "Il concentre le rayonnement direct du soleil et chauffe un fluide, qui part vers le générateur. Sa surface fixe la puissance disponible."],
+  gen:['Générateur', "La chaleur du four fait bouillir la solution eau + ammoniac, vers 180 °C. L'ammoniac, plus volatil, se sépare de l'eau et part en vapeur."],
+  cond:['Condenseur', "La vapeur d'ammoniac cède sa chaleur à l'air ambiant à travers les ailettes et redevient liquide. Elle descend ensuite par gravité."],
+  det:['Hydrogène', "L'ammoniac liquide rencontre ici l'hydrogène. La pression totale ne change pas, mais celle de l'ammoniac chute : il peut s'évaporer à basse température. L'hydrogène remplace le détendeur."],
   evap:['Évaporateur', "L'ammoniac s'évapore dans le serpentin et prend sa chaleur à l'eau qui l'entoure. C'est ici que le froid est produit."],
-  abs:['Absorbeur', "L'eau absorbe la vapeur d'ammoniac qui sort de l'évaporateur. Cette réaction dégage de la chaleur, évacuée vers l'air."],
-  pompe:['Pompe', "Elle renvoie la solution riche en ammoniac vers le générateur, à haute pression. Pomper un liquide demande peu d'énergie."],
+  abs:['Absorbeur', "L'eau absorbe l'ammoniac, mais pas l'hydrogène, qui retourne à l'évaporateur. L'absorption dégage de la chaleur, évacuée vers l'air."],
+  pompe:['Pompe à bulles', "Les bulles de vapeur poussent la solution riche en ammoniac vers le haut, comme dans une cafetière italienne. Aucun moteur, aucune pièce mobile."],
   eau:["Circuit d'eau", "L'eau refroidie à T_tube part vers l'enceinte, parcourt le serpentin de cuivre, puis revient se refroidir dans l'évaporateur."],
   enceinte:['Enceinte de 95 L', "Une tôle d'aluminium refroidie sur 5 faces par le serpentin de cuivre, 45 mm d'isolant autour et une porte isolée. Le volume, l'isolant, le pas des tubes et les canettes sont à l'échelle."],
   boissons:['Boissons', "Six canettes de 33 cL. L'air froid les refroidit par convection naturelle : c'est cette étape qui limite la vitesse de refroidissement."],
@@ -200,10 +200,9 @@ const FX = -7.1;
 /* ----------------------------------- panneau support du cycle à absorption */
 {
   const cv = document.createElement('canvas'); cv.width = 1536; cv.height = 1152; const k = cv.getContext('2d');
-  k.fillStyle = '#fdeee3'; k.fillRect(0, 0, 1536, 576); k.fillStyle = '#e3effc'; k.fillRect(0, 576, 1536, 576);
-  k.setLineDash([22, 16]); k.lineWidth = 5; k.strokeStyle = '#a9b3c2'; k.beginPath(); k.moveTo(40, 576); k.lineTo(1496, 576); k.stroke();
-  k.font = '600 50px "Source Sans 3",system-ui,sans-serif'; k.textAlign = 'center';
-  k.fillStyle = '#a8501c'; k.fillText('Haute pression', 768, 545); k.fillStyle = '#1f5fae'; k.fillText('Basse pression', 768, 642);
+  const deg = k.createLinearGradient(0, 0, 0, 1152); deg.addColorStop(0, '#fdeee3'); deg.addColorStop(1, '#e3effc'); k.fillStyle = deg; k.fillRect(0, 0, 1536, 1152);
+  k.font = '600 46px "Source Sans 3",system-ui,sans-serif'; k.textAlign = 'center'; k.fillStyle = '#5b6675';
+  k.fillText('Même pression totale', 800, 548); k.fillText('dans tout le circuit', 800, 606);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   piece(scene, boite(7.4, 5.55, .14), M.blanc, [-.55, 3.05, -1.0]);
   piece(scene, new THREE.PlaneGeometry(7.2, 5.4), mat('#ffffff', {map:tex, roughness:.8}), [-.55, 3.05, -.92], [0, 0, 0], false);
@@ -234,12 +233,13 @@ const GX = -2.35, GY = 4.25, AY = 1.4;
   const a = x - 1.06, b = x + 1.06;
   tuyau(g, [V(GX, 5.2), V(GX, 5.6), V(a - .25, 5.6), V(a - .25, 4.84), V(b, 4.84), V(b, 4.48), V(a, 4.48), V(a, 4.12), V(b, 4.12), V(b, 3.76), V(x, 3.76), V(x, 3.0)], tuyauMat.hp, {fleche:COUL.hp, coude:.17});
 }
-/* détendeur */
+/* rencontre de l'ammoniac liquide et de l'hydrogène (pas de détendeur) */
 const EX = 1.35;
 {
-  const g = organe('det'), c = new THREE.CylinderGeometry(.09, .27, .34, 32);
-  piece(g, c, M.laiton, [EX, 2.72, 0]); piece(g, c, M.laiton, [EX, 3.06, 0], [Math.PI, 0, 0]);
-  piece(g, cyl(.05, .42), M.acier, [EX, 2.89, .22], [Math.PI / 2, 0, 0]); piece(g, new THREE.TorusGeometry(.2, .04, 10, 32), M.sombre, [EX, 2.89, .44]);
+  const g = organe('det');
+  piece(g, cyl(.16, .5), M.acier, [EX, 2.78, 0]);
+  for (const y of [2.55, 3.01]) piece(g, new THREE.TorusGeometry(.165, .035, 10, 32), M.sombre, [EX, y, 0], [Math.PI / 2, 0, 0]);
+  tuyau(g, [V(GX + .45, AY + .42), V(-.35, AY + .42), V(-.35, 2.78), V(EX - .14, 2.78)], tuyauMat.h2, {fleche:COUL.h2, pas:1.1, vitesse:.55});
 }
 /* évaporateur : serpentin d'ammoniac dans une calandre d'eau */
 {
@@ -254,13 +254,15 @@ const EX = 1.35;
   const g = organe('abs'); cuve(g, GX, AY, .52, .95, M.gris);
   for (let i = 0; i < 6; i++) piece(g, new THREE.TorusGeometry(.6, .03, 8, 48), M.alu, [GX, AY - .38 + i * .15, 0], [Math.PI / 2, 0, 0]).scale.set(1, 1, .5);
 }
-/* pompe et solutions */
+/* pompe à bulles (tube étroit où la vapeur entraîne le liquide) et solutions */
 {
   const g = organe('pompe'), x = -3.4;
   tuyau(g, [V(GX - .5, AY), V(x, AY), V(x, GY), V(GX - .55, GY)], tuyauMat.riche, {fleche:COUL.riche, pas:1.35});
   tuyau(g, [V(GX + .3, 3.5), V(GX + .3, 2.05)], tuyauMat.pauvre, {fleche:COUL.pauvre, pas:.75});
-  piece(g, cyl(.3, .3), M.sombre, [x, 2.85, 0], [Math.PI / 2, 0, 0]); piece(g, cyl(.2, .5), M.acier, [x, 2.85, -.35], [Math.PI / 2, 0, 0]);
-  piece(g, new THREE.TorusGeometry(.3, .045, 10, 40), M.acier, [x, 2.85, .15]); piece(g, new THREE.ConeGeometry(.15, .26, 3), M.blanc, [x, 2.85, .17], [0, 0, 0]).scale.z = .3;
+  piece(g, new THREE.CylinderGeometry(.24, .24, 1.35, 40, 1, true), M.coque, [x, 2.82, 0], [0, 0, 0], false);
+  for (const y of [2.13, 3.51]) piece(g, cyl(.27, .09), M.acier, [x, y, 0]);
+  const bulle = new THREE.MeshStandardMaterial({color:'#ffffff', roughness:.25, emissive:'#cbb8ee', emissiveIntensity:.35});
+  for (const [dx, y, r] of [[-.12, 2.3, .04], [.11, 2.44, .05], [-.1, 2.62, .055], [.13, 2.78, .06], [-.13, 2.95, .065], [.1, 3.12, .07], [-.1, 3.32, .075]]) piece(g, new THREE.SphereGeometry(r, 20, 14), bulle, [x + dx, y, .1], [0, 0, 0], false);
 }
 /* chaleur rejetée */
 function ondes(cle, x, y, z, dir, n = 3) {
@@ -319,10 +321,10 @@ let porte; const isolants = [];
 }
 
 /* ---------------------------------------------------- étiquettes et contrôles */
-const ANCRES = {four:['Four solaire', V(FX, 1.05, 1.4)], gen:['Générateur', V(GX - 1.05, 5.3, .5)], cond:['Condenseur', V(2.3, 5.2, .5)], det:['Détendeur', V(EX + 1.15, 2.9, .3)],
-  evap:['Évaporateur', V(EX, .62, .8)], abs:['Absorbeur', V(GX + 1.25, 2.1, .3)], pompe:['Pompe', V(-2.62, 2.88, .3)], eau:["Circuit d'eau", V(3.35, .12, 1.7)],
+const ANCRES = {four:['Four solaire', V(FX, 1.05, 1.4)], gen:['Générateur', V(GX - 1.05, 5.3, .5)], cond:['Condenseur', V(2.3, 5.2, .5)], det:['Hydrogène', V(EX + 1.0, 2.85, .3)],
+  evap:['Évaporateur', V(EX, .62, .8)], abs:['Absorbeur', V(GX + 1.3, .8, .3)], pompe:['Pompe à bulles', V(-4.35, 2.55, .3)], eau:["Circuit d'eau", V(3.35, .12, 1.7)],
   enceinte:['Enceinte du frigo', V(X, Y + 2.15, 0)], boissons:['Boissons', V(X, Y - .62, 1.35)]};
-const VUES = {ensemble:['Ensemble', [-1.5, 7.6, 25], [.45, 2.75, .2]], four:['Four solaire', [-9.6, 9.4, 10.6], [FX + .9, 2.35, 0]], cycle:['Cycle à absorption', [-1.2, 4.6, 16.4], [-.5, 3.2, 0]],
+const VUES = {ensemble:['Ensemble', [-1.5, 7.6, 25], [.45, 2.75, .2]], four:['Four solaire', [-9.6, 9.4, 10.6], [FX + .9, 2.35, 0]], cycle:['Frigo à gaz', [-1.2, 4.6, 16.4], [-.5, 3.2, 0]],
   enceinte:['Enceinte', [3.2, 5.0, 11.8], [X + .3, 2.05, .3]], arriere:['Arrière du frigo', [13.5, 6.6, -10], [X - .4, 2.1, -.2]]};
 const $ = s => document.querySelector(s), noms = $('#noms'), etiq = {};
 for (const [k, [t]] of Object.entries(ANCRES)) { const b = document.createElement('button'); b.className = 'nom'; b.textContent = t; b.onclick = () => choisir(k); noms.append(b); etiq[k] = b; }
@@ -350,7 +352,7 @@ for (const [k, t] of [['porte', 'Porte ouverte'], ['isolant', 'Isolant'], ['noms
   b.onclick = () => { etat[k] = !etat[k]; b.setAttribute('aria-pressed', etat[k]); appliquer(); }; $('#options').append(b);
 }
 function appliquer() { isolants.forEach(o => o.visible = etat.isolant); noms.hidden = !etat.noms; noms.style.display = etat.noms ? '' : 'none'; }
-$('#cle').innerHTML = [['soleil', 'Chaleur du four'], ['hp', 'Ammoniac, haute pression'], ['bp', 'Ammoniac, basse pression'], ['riche', 'Solution riche en ammoniac'], ['pauvre', 'Solution pauvre'], ['eau', 'Eau froide'], ['retour', 'Eau réchauffée']].map(([k, t]) => `<li><i style="background:${COUL[k]}"></i>${t}</li>`).join('');
+$('#cle').innerHTML = [['soleil', 'Chaleur du four'], ['hp', 'Ammoniac chaud'], ['bp', 'Ammoniac + hydrogène, froid'], ['h2', 'Hydrogène'], ['riche', 'Solution riche en ammoniac'], ['pauvre', 'Solution pauvre'], ['eau', 'Eau froide'], ['retour', 'Eau réchauffée']].map(([k, t]) => `<li><i style="background:${COUL[k]}"></i>${t}</li>`).join('');
 
 /* clic sur un organe */
 const viseur = new THREE.Raycaster(), souris = new THREE.Vector2(); let appui = null;

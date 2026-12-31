@@ -14,6 +14,7 @@ AUTEURS = "**BEVERLY Thomas**, **CHASLOT-DENIZE Ewen** et **DORGLI Rayan**"
 ORANGE = "#f47230"
 BLEU = "#257de0"
 GRIS = "#7a7a7a"
+VERT = "#2e8b57"
 TEXTE = "#1f1f1f"
 TEXTE2 = "#5c5c5c"
 
@@ -64,15 +65,15 @@ def schema_svg(actifs=None) -> str:
         '<defs>'
         f'<marker id="fo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{ORANGE}"/></marker>'
         f'<marker id="fb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{BLEU}"/></marker>'
+        f'<marker id="fv" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{VERT}"/></marker>'
         f'<marker id="fg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{GRIS}"/></marker>'
         '</defs>'
     )
 
     fond = ('<rect x="1" y="1" width="998" height="478" rx="16" fill="#fbfbfa" '
             'stroke="#e3e3e3"/>'
-            f'<line x1="160" y1="245" x2="715" y2="245" stroke="#c9c9c9" stroke-dasharray="6 6"/>'
-            f'<text x="438" y="237" text-anchor="middle" font-size="12" fill="{GRIS}" letter-spacing="1">HAUTE PRESSION</text>'
-            f'<text x="438" y="262" text-anchor="middle" font-size="12" fill="{GRIS}" letter-spacing="1">BASSE PRESSION</text>')
+            f'<text x="462" y="245" text-anchor="middle" font-size="13" fill="{GRIS}">Même pression totale</text>'
+            f'<text x="462" y="263" text-anchor="middle" font-size="13" fill="{GRIS}">dans tout le circuit</text>')
 
     # Soleil + four solaire
     rayons = "".join(
@@ -94,24 +95,27 @@ def schema_svg(actifs=None) -> str:
             + chaleur(585, 100, "haut", "Q_cond → air ambiant"))
     vap = (f'<line x1="375" y1="140" x2="497" y2="140" stroke="{GRIS}" stroke-width="3" marker-end="url(#fg)"/>'
            f'<text x="437" y="128" text-anchor="middle" font-size="13" fill="{TEXTE2}">NH₃ vapeur</text>'
-           f'<line x1="500" y1="365" x2="378" y2="365" stroke="{BLEU}" stroke-width="3" marker-end="url(#fb)"/>'
-           f'<text x="437" y="353" text-anchor="middle" font-size="13" fill="{TEXTE2}">NH₃ vapeur</text>')
+           f'<line x1="500" y1="383" x2="378" y2="383" stroke="{BLEU}" stroke-width="3" marker-end="url(#fb)"/>'
+           f'<text x="437" y="402" text-anchor="middle" font-size="13" fill="{TEXTE2}">NH₃ vapeur + H₂</text>'
+           f'<line x1="375" y1="345" x2="497" y2="345" stroke="{VERT}" stroke-width="3" marker-end="url(#fv)"/>'
+           f'<text x="437" y="334" text-anchor="middle" font-size="13" font-weight="700" fill="{VERT}">H₂</text>')
     det = (f'<line x1="585" y1="200" x2="585" y2="307" stroke="{GRIS}" stroke-width="3" marker-end="url(#fg)"/>'
-           f'<path d="M573 238 L597 238 L573 258 L597 258 Z" fill="#ffffff" stroke="{TEXTE}" stroke-width="2"/>'
-           f'<text x="604" y="230" font-size="13" fill="{TEXTE2}">NH₃ liquide</text>'
-           f'<text x="604" y="276" font-size="13" font-weight="700" fill="{TEXTE}">Détendeur</text>')
+           f'<text x="600" y="238" font-size="13" fill="{TEXTE2}">NH₃ liquide,</text>'
+           f'<text x="600" y="255" font-size="13" fill="{TEXTE2}">descend par gravité</text>'
+           f'<circle cx="585" cy="284" r="7" fill="#ffffff" stroke="{VERT}" stroke-width="3"/>'
+           f'<text x="600" y="289" font-size="13" font-weight="700" fill="{VERT}">rencontre l’hydrogène</text>')
     evap = boite(500, 310, 170, 95, "#dcebfd", BLEU, "Évaporateur", "le NH₃ s'évapore :",
                  "il produit le froid")
     absb = (boite(205, 310, 170, 95, "#eeeeee", GRIS, "Absorbeur", "l'eau absorbe",
                   "la vapeur de NH₃")
             + chaleur(290, 410, "bas", "Q_abs → air ambiant"))
     pompe = (f'<line x1="240" y1="310" x2="240" y2="203" stroke="{GRIS}" stroke-width="3" marker-end="url(#fg)"/>'
-             f'<circle cx="240" cy="252" r="14" fill="#ffffff" stroke="{TEXTE}" stroke-width="2"/>'
-             f'<path d="M233 259 L240 244 L247 259" fill="none" stroke="{TEXTE}" stroke-width="2"/>'
-             f'<text x="220" y="248" text-anchor="end" font-size="13" font-weight="700" fill="{TEXTE}">Pompe</text>'
-             f'<text x="220" y="266" text-anchor="end" font-size="12" fill="{TEXTE2}">solution riche</text>')
+             f'<rect x="231" y="222" width="18" height="70" rx="8" fill="#ffffff" stroke="{TEXTE}" stroke-width="1.5"/>'
+             + "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="none" stroke="{TEXTE2}" stroke-width="1.5"/>'
+                       for x, y, r in ((238, 282, 2.5), (243, 270, 3), (237, 258, 3.5), (242, 245, 4), (238, 232, 3.5)))
+             + f'<text x="220" y="252" text-anchor="end" font-size="13" font-weight="700" fill="{TEXTE}">Pompe à bulles</text>'
+             f'<text x="220" y="270" text-anchor="end" font-size="12" fill="{TEXTE2}">solution riche</text>')
     sol = (f'<line x1="340" y1="200" x2="340" y2="307" stroke="{GRIS}" stroke-width="3" stroke-dasharray="7 4" marker-end="url(#fg)"/>'
-           f'<path d="M330 242 L350 242 L330 260 L350 260 Z" fill="#ffffff" stroke="{TEXTE}" stroke-width="1.5"/>'
            f'<text x="324" y="282" text-anchor="end" font-size="12" fill="{TEXTE2}">solution</text>'
            f'<text x="324" y="297" text-anchor="end" font-size="12" fill="{TEXTE2}">pauvre</text>')
     eau = (f'<line x1="670" y1="338" x2="790" y2="338" stroke="{BLEU}" stroke-width="3" marker-end="url(#fb)"/>'
@@ -135,7 +139,7 @@ def schema_svg(actifs=None) -> str:
                 f'<text x="985" y="474" text-anchor="end" font-size="11" fill="{TEXTE2}">porte isolée →</text>')
 
     return ('<svg viewBox="0 0 1000 480" xmlns="http://www.w3.org/2000/svg" '
-            'role="img" aria-label="Schéma du réfrigérateur à absorption couplé au four solaire" '
+            'role="img" aria-label="Schéma du frigo à gaz couplé au four solaire" '
             'font-family="Arial, Helvetica, sans-serif">'
             + defs + fond
             + g("four", four) + g("gen", gen) + g("vap", vap) + g("cond", cond)
@@ -157,11 +161,11 @@ Imagine un endroit sans électricité, en plein été. On a du soleil, et des bi
 **Notre question :** peut-on refroidir une bière **uniquement avec l'énergie du soleil**, et
 surtout **en combien de temps** ?
 
-Pour y répondre, on étudie un **réfrigérateur à absorption à l'ammoniac (NH₃–H₂O)**, aussi
-appelé « frigo à gaz », alimenté par un **four solaire**.
+Pour y répondre, on étudie un **frigo à gaz**, c'est-à-dire un réfrigérateur à absorption à
+l'ammoniac, alimenté par un **four solaire**.
 
-Cette application est le **simulateur** du projet : elle calcule les échanges thermiques
-entre le froid produit par le frigo et les bières, et donne le temps pour passer de
+Cette application est le **simulateur** du projet : elle part de l'ensoleillement à Strasbourg,
+calcule les échanges thermiques jusqu'aux bières, et donne le temps pour passer de
 **13 °C à 6 °C**, pour une canette en alu ou une bouteille en verre.
 
 *Projet Transferts Thermiques GM4 — INSA Strasbourg 2026-2027.*
@@ -176,7 +180,7 @@ Réalisé par """ + AUTEURS + """.
 Le système complet tient en quatre blocs :
 
 1. ☀️ **Le four solaire** concentre le rayonnement du soleil et fournit de la **chaleur**.
-2. ❄️ **Le cycle à absorption** transforme cette chaleur en **froid**, sans compresseur
+2. ❄️ **Le frigo à gaz** transforme cette chaleur en **froid**, sans compresseur
    électrique.
 3. 💧 **Un circuit d'eau** transporte ce froid : l'eau refroidie à **T_tube** passe dans des
    tubes en cuivre soudés sur les parois de l'enceinte.
@@ -189,91 +193,92 @@ Les étapes suivantes détaillent le cœur du système : **le frigo à gaz**.
         titre="❓ Un frigo qui marche… à la chaleur ?",
         actifs={"gen", "abs", "pompe", "sol"},
         texte="""
-Un frigo classique fonctionne avec un **compresseur électrique** : il comprime un gaz
-frigorigène, qui se condense, se détend, puis s'évapore en prenant de la chaleur.
+Un frigo classique fonctionne avec un **compresseur électrique**. Le frigo à gaz
+(Platen-Munters, type Electrolux) n'en a pas : il fonctionne avec une **source de chaleur**.
+On le trouve par exemple dans les camping-cars.
 
-Le frigo à absorption garde le même principe (**condenser → détendre → évaporer**), mais
-remplace le compresseur par un **« compresseur thermique »** : l'absorbeur, la pompe et le
-générateur, en surbrillance sur le schéma.
+Trois fluides circulent dedans :
+- l'**ammoniac (NH₃)**, le **frigorigène** : c'est lui qui produit le froid en s'évaporant ;
+- l'**eau (H₂O)**, l'**absorbant** : elle dissout très bien l'ammoniac ;
+- l'**hydrogène (H₂)**, le **gaz auxiliaire** : il permet à l'ammoniac de s'évaporer à basse
+  température.
 
-Il utilise deux fluides :
-- l'**ammoniac (NH₃)**, le **frigorigène** : il bout à **−33 °C** à pression atmosphérique ;
-- l'**eau (H₂O)**, l'**absorbant** : elle dissout très bien l'ammoniac.
-
-L'astuce : pomper un **liquide** demande beaucoup moins d'énergie que comprimer un **gaz**.
-L'essentiel de l'énergie arrive donc sous forme de **chaleur**, celle du four solaire.
+Grâce à l'hydrogène, la **pression totale est la même partout**. Il n'y a donc **ni pompe
+mécanique, ni détendeur, ni aucune pièce mobile** : le frigo est totalement silencieux.
 """,
     ),
     dict(
         titre="① Le générateur : le soleil entre en jeu",
-        actifs={"four", "gen", "vap"},
+        actifs={"four", "gen", "vap", "pompe"},
         texte="""
-Le **four solaire** chauffe le **générateur** (ou bouilleur), qui contient une solution
-d'eau riche en ammoniac.
+Le **four solaire** chauffe le **générateur** (ou bouilleur), vers **180 °C**. Il contient une
+solution d'eau riche en ammoniac.
 
 L'ammoniac est beaucoup plus volatil que l'eau : sous l'effet de la chaleur **Q_gen**, il se
 **sépare de l'eau et se vaporise**. C'est la **désorption**.
 
-On obtient :
-- de la **vapeur d'ammoniac à haute pression**, qui part vers le condenseur ;
-- une **solution pauvre** en ammoniac, qui reste en bas et repartira vers l'absorbeur.
+Les bulles de vapeur montent dans un tube étroit et entraînent le liquide avec elles, comme
+dans une cafetière italienne : c'est la **pompe à bulles**, qui fait circuler la solution sans
+moteur.
 
-C'est le seul endroit du cycle où l'on apporte de l'énergie « noble » : **la chaleur du
-soleil remplace l'électricité**.
+On obtient :
+- de la **vapeur d'ammoniac**, qui part vers le condenseur ;
+- une **solution pauvre** en ammoniac, qui redescend vers l'absorbeur.
 """,
     ),
     dict(
-        titre="② Condenseur et détendeur",
+        titre="② Le condenseur, puis l'hydrogène",
         actifs={"vap", "cond", "det"},
         texte="""
-**Au condenseur**, la vapeur d'ammoniac chaude cède sa chaleur **Q_cond** à l'air ambiant
-(en général par des ailettes à l'extérieur) et redevient **liquide**, toujours à haute pression.
+**Au condenseur**, la vapeur d'ammoniac chaude cède sa chaleur **Q_cond** à l'air ambiant à
+travers des ailettes, et redevient **liquide**. Elle descend ensuite par gravité.
 
-**Au détendeur**, l'ammoniac liquide passe brutalement à **basse pression**. Sa température
-de vaporisation chute alors fortement : il est prêt à s'évaporer à **très basse
-température**.
+**À l'entrée de l'évaporateur**, l'ammoniac liquide **rencontre l'hydrogène**. La pression
+totale ne change pas, mais l'ammoniac n'en représente plus qu'une petite partie : sa
+**pression partielle** chute.
 
-C'est exactement le même enchaînement que dans un frigo classique.
+$$P_{totale} = P_{NH_3} + P_{H_2}$$
+
+C'est elle qui fixe la température d'évaporation : l'ammoniac peut maintenant s'évaporer à
+**très basse température**. L'hydrogène joue le rôle du **détendeur** d'un frigo classique.
 """,
     ),
     dict(
         titre="③ L'évaporateur : là où le froid est produit",
         actifs={"det", "evap", "eau"},
         texte="""
-Dans l'**évaporateur**, l'ammoniac liquide à basse pression **s'évapore**. Pour changer
-d'état, il a besoin d'énergie : la **chaleur latente de vaporisation**. Il la prend au milieu
-qui l'entoure, ici **l'eau du circuit**.
+Dans l'**évaporateur**, l'ammoniac **s'évapore dans l'hydrogène**. Pour changer d'état, il a
+besoin d'énergie : la **chaleur latente de vaporisation**. Il la prend au milieu qui l'entoure,
+ici **l'eau du circuit**.
 
 ➡️ L'eau ressort **refroidie à T_tube** : c'est la **puissance frigorifique Q_froid**,
 c'est-à-dire tout ce qui intéresse nos bières.
 
 L'efficacité du frigo se mesure par le **COP** :
 
-$$COP = \\frac{Q_{froid}}{Q_{gen}}$$
+$$COP = \\frac{Q_{froid}}{Q_{gen}} \\approx 0{,}2$$
 
-Il est plus faible que celui d'un frigo à compression, mais l'énergie consommée est
-**gratuite** : c'est celle du soleil.
+C'est peu : 100 W de chaleur donnent environ 20 W de froid. Mais cette chaleur est
+**gratuite**, c'est celle du soleil.
 """,
     ),
     dict(
-        titre="④ L'absorbeur et la pompe : on referme la boucle",
+        titre="④ L'absorbeur : on referme la boucle",
         actifs={"vap", "abs", "pompe", "sol"},
         texte="""
-La vapeur d'ammoniac basse pression sortant de l'évaporateur arrive dans l'**absorbeur**. Elle
-y rencontre la **solution pauvre** revenue du générateur, qui l'**absorbe**. Cette
-réaction dégage de la chaleur **Q_abs**, évacuée vers l'air.
+Le mélange **ammoniac + hydrogène** arrive dans l'**absorbeur**. Il y rencontre la **solution
+pauvre** revenue du générateur : l'eau **absorbe l'ammoniac**, mais pas l'hydrogène.
 
-La **pompe** renvoie ensuite la **solution riche** vers le générateur, à haute pression, et
-le cycle recommence.
+- L'**hydrogène**, resté seul, **retourne à l'évaporateur**.
+- La **solution**, redevenue **riche**, repart vers le générateur par la pompe à bulles.
 
-**Bilan d'énergie du cycle :**
+L'absorption dégage de la chaleur **Q_abs**, évacuée vers l'air.
 
-$$Q_{gen} + Q_{froid} \\approx Q_{cond} + Q_{abs}$$
+**Bilan d'énergie du frigo :**
 
-> 💡 **Et le vrai « frigo à gaz » (Platen-Munters, type Electrolux) ?** On ajoute un
-> troisième gaz, l'**hydrogène**, qui égalise la pression dans tout le circuit : plus besoin
-> de détendeur. Une **pompe à bulles** (thermosiphon) remplace la pompe. Résultat : **aucune
-> pièce mobile**, un frigo totalement silencieux, utilisé par exemple dans les camping-cars.
+$$Q_{gen} + Q_{froid} = Q_{cond} + Q_{abs}$$
+
+Toute l'énergie qui entre arrive sous forme de **chaleur** : il n'y a pas d'électricité.
 """,
     ),
     dict(
@@ -301,16 +306,19 @@ $$T(t) = T_{eq} + (T_0 - T_{eq})\\,e^{-t/\\tau}$$
         titre="🧮 Ce que fait le simulateur",
         actifs=None,
         texte="""
-**Hypothèse principale :** on ne modélise pas l'intérieur du cycle. On suppose qu'il
-maintient l'eau des tubes à une température **T_tube** constante, et on étudie tout ce qui
-se passe **côté froid**.
+**Le calcul suit la chaleur :** l'ensoleillement et la surface du capteur donnent la chaleur
+fournie au générateur, le **COP** donne le froid disponible, puis on en déduit la température
+de l'eau **T_tube** et le temps de refroidissement. L'intérieur du frigo à gaz n'est pas
+détaillé : il est résumé par son COP.
 
 **Comment utiliser l'application :**
-- **Barre latérale** : choisis la boisson (bière, coca, ice tea, vin ou eau), puis règle
-  T_tube, le volume de l'enceinte, le nombre de boissons, les températures…
+- **Barre latérale** : choisis la boisson et l'**ensoleillement**, puis règle la température
+  extérieure, la surface du capteur, le volume de l'enceinte, le nombre de boissons…
 - 🍺 **Boisson** : temps de refroidissement (canette alu ou bouteille verre) et courbe T(t).
+- ☀️ **Soleil** : froid disponible selon l'ensoleillement et température de l'eau T_tube.
 - ❄️ **Frigo** : température d'équilibre, coefficients d'échange, mise en froid, puissance.
-- 🎯 **Optimisation** : volume d'enceinte et diamètre de tubes optimaux pour un temps visé.
+- 🎯 **Optimisation** : **surface de capteur nécessaire** pour un temps visé, avec le volume
+  d'enceinte et le diamètre des tubes qui vont avec.
 - 📚 **Constantes** : toutes les propriétés physiques, modifiables.
 - 🧮 **Équations utilisées** : dans chaque onglet, un bouton affiche les équations de la page.
 
@@ -381,7 +389,7 @@ def ouvrir_modele():
 def afficher_schema(actifs=None):
     svg = schema_svg(actifs).encode("utf-8")
     st.markdown(
-        '<img alt="Schéma du réfrigérateur à absorption couplé au four solaire" '
+        '<img alt="Schéma du frigo à gaz couplé au four solaire" '
         'style="width:100%;height:auto" src="data:image/svg+xml;base64,'
         + base64.b64encode(svg).decode() + '"/>',
         unsafe_allow_html=True)
@@ -406,7 +414,7 @@ def afficher():
     etape = ETAPES[i]
 
     haut = st.columns([4, 1])
-    haut[0].caption("PRÉSENTATION DU PROJET · Réfrigérateur à absorption + four solaire")
+    haut[0].caption("PRÉSENTATION DU PROJET · Frigo à absorption + four solaire")
     with haut[1]:
         bouton_sortie("Passer l'introduction ⏭", "intro_skip_top")
     st.progress((i + 1) / n, text=f"Étape {i + 1} / {n}")

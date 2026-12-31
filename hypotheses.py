@@ -46,6 +46,48 @@ ETAPES = [
         ],
     ),
     dict(
+        titre="☀️ Hypothèses — Soleil, capteur et frigo à gaz",
+        intro="Le soleil fixe la puissance de froid disponible, et donc la température T_tube "
+              "de l'eau des tubes : T_tube est un résultat, plus une donnée d'entrée.",
+        items=[
+            ("Quatre niveaux d'ensoleillement à Strasbourg",
+             "Très ensoleillé 780, ensoleillé 650, peu ensoleillé 425, nuageux 170 W/m². "
+             "Rayonnement direct en milieu de journée, été 2025 (Open-Meteo, "
+             "Strasbourg-Entzheim). Chaque niveau est la moyenne d'un quart des journées.",
+             "simu"),
+            ("Seul le rayonnement direct compte",
+             "Un four solaire concentre le soleil : il n'utilise pas la lumière diffusée par "
+             "les nuages. Le capteur est supposé orienté vers le soleil.", "simu"),
+            ("Ensoleillement constant pendant le refroidissement",
+             "Pas de passage de nuage ni de variation entre midi et le soir. Le temps de "
+             "chauffe du générateur n'est pas compté.", "simu"),
+            ("Surface du capteur : S = 0,4 m² pour le calcul de base",
+             "Par temps ensoleillé, le générateur reçoit 138 W, comme un frigo à absorption "
+             "de 95 L du commerce (Dometic RM 8400 : 135 W). Valeur modifiable dans la barre "
+             "latérale ; l'onglet Optimisation calcule la surface nécessaire.", "simu"),
+            ("Rendement du capteur : η = η₀ − U·(T_e − T_ext)/G",
+             "η₀ = 0,648 et U = 0,483 W/(m²·K), mesurés sur un petit capteur "
+             "cylindro-parabolique (Kalogirou et al.). ⚠️ À confirmer : la droite est "
+             "prolongée au-delà des températures testées, surtout par temps nuageux.", "simu"),
+            ("Fluide chaud à T_e = 180 °C à l'entrée du capteur",
+             "C'est l'ordre de grandeur de la température du générateur d'un frigo à gaz "
+             "(175 à 215 °C mesurés). Pertes des tuyaux entre capteur et générateur "
+             "négligées.", "simu"),
+            ("Frigo à gaz standard : COP = 0,20, constant",
+             "Mesuré entre 0,11 et 0,26 sur un frigo ammoniac-eau-hydrogène (Najjaran et "
+             "al.). ⚠️ Valeur provisoire, modifiable dans l'onglet Constantes.", "simu"),
+            ("Le frigo se règle à T_tube = 2 °C quand il y a assez de soleil",
+             "C'est la valeur du rapport : en dessous, l'eau gèlerait dans les tubes. S'il "
+             "manque du froid, T_tube remonte jusqu'à équilibrer la chaleur qui entre.",
+             "simu"),
+            ("Démarrage : pleine puissance tant que le froid manque",
+             "Des boissons tièdes demandent plus de froid que des boissons froides. L'eau des "
+             "tubes descend alors peu à peu jusqu'à 2 °C. ✅ Comparé à un calcul pas à pas "
+             "sur 324 cas : moins de 2 % d'écart si le froid suffit, 10 % au plus sinon.",
+             "simu"),
+        ],
+    ),
+    dict(
         titre="❄️ Hypothèses — Enceinte du frigo",
         intro="On cherche la température d'équilibre de l'air et le temps de mise en froid "
               "de l'enceinte, en fonction du volume V et de la température du tube.",
@@ -53,13 +95,14 @@ ETAPES = [
             ("Enceinte cubique de volume V",
              "Arête a = V^(1/3), S_froide = 5·V^(2/3), S_porte = V^(2/3).", "rapport"),
             ("Paroi : tôle d'alu 1 mm + tubes cuivre soudés, isolant PU 45 mm derrière",
-             "Les tubes sont parcourus par l'eau refroidie par le cycle à absorption. "
+             "Les tubes sont parcourus par l'eau refroidie par le frigo à gaz. "
              "5 faces sont refroidies, la porte est seulement isolée.", "rapport"),
             ("Air de l'enceinte à température uniforme T",
              "Air bien mélangé par la convection naturelle.", "rapport"),
             ("Température de l'eau des tubes constante = T_tube",
-             "Le cycle à absorption n'est pas modélisé : il impose T_tube. Épaisseur du "
-             "tube négligée (D_i = D_e = D).", "rapport"),
+             "T_tube est calculée à partir du soleil (page précédente). Elle n'est plus chaude "
+             "qu'au démarrage, si le froid manque. Épaisseur du tube négligée (D_i = D_e = D).",
+             "rapport"),
             ("Tôle refroidie par conduction directe vers les tubes",
              "Entre deux tubes, la tôle se comporte comme une ailette de demi-largeur "
              "l = (s − D)/2, avec un pas s = 80 mm.", "rapport"),
@@ -72,7 +115,8 @@ ETAPES = [
             ("Convection naturelle air/paroi : h_int = 1,42·(ΔT_ref/H)^(1/4)",
              "Corrélation simplifiée pour l'air, paroi verticale de hauteur H = a. ΔT_ref "
              "(non défini dans le rapport) = moyenne des écarts air/tube au début et à la "
-             "fin de la mise en froid.", "simu"),
+             "fin de la mise en froid. Limite : s'il fait froid dehors, h_int baisse un peu.",
+             "simu"),
             ("Porte : convection intérieure + conduction PU + convection extérieure",
              "1/K = 1/h_int + e_isol/λ_isol + 1/h_ext avec h_ext = 10 W/(m²·K), "
              "d'où K ≈ 0,45 à 0,5 W/(m²·K).", "rapport"),
@@ -82,7 +126,10 @@ ETAPES = [
             ("Seule l'inertie de l'air compte pour la mise en froid",
              "Inertie de la tôle et des clayettes négligée, d'où une mise en froid très "
              "rapide de l'enceinte vide : c'est une limite du modèle.", "rapport"),
-            ("T_amb = 20 °C = température initiale de l'air", "", "rapport"),
+            ("T_ext = 20 °C = température initiale de l'air de l'enceinte",
+             "Le frigo est dehors, près du capteur. Valeur modifiable. À Strasbourg, la "
+             "moyenne annuelle va de 5 °C (minimales) à 15 °C (maximales), "
+             "source Météo-France.", "rapport"),
         ],
     ),
     dict(
@@ -110,7 +157,7 @@ ETAPES = [
             ("Taux de remplissage de l'enceinte ≤ 50 %",
              "Il doit rester de l'air autour des bières pour la convection naturelle.",
              "simu"),
-            ("Pas de thermostat",
+            ("Pas de thermostat sur l'air de l'enceinte",
              "L'air tend vers T_eq (inférieure à T_f) : la cible 6 °C est un seuil atteint "
              "au temps t, pas une consigne. Si T_eq ≥ T_f, la cible n'est pas atteignable.",
              "simu"),
@@ -123,15 +170,15 @@ ETAPES = [
     ),
     dict(
         titre="🎯 Hypothèses de l'optimisation",
-        intro="L'onglet Optimisation cherche le frigo le plus compact qui refroidit les "
-              "bières dans le temps visé, puis le diamètre de tube adapté.",
+        intro="L'onglet Optimisation cherche la plus petite surface de capteur qui refroidit "
+              "les bières dans le temps visé, puis le diamètre de tube adapté.",
         items=[
             ("Volume cherché entre V_min et V_max",
              "V_min = N·V₁/50 % (remplissage maximal), V_max = 634 L (taille d'un frigo "
              "américain, ex. Samsung RS68). Balayage de 200 volumes.", "simu"),
-            ("Critère : le plus petit volume tel que t ≤ t_visé",
-             "Un volume plus grand refroidit toujours un peu plus vite. Le plus petit qui "
-             "convient est donc le plus économique.", "simu"),
+            ("Critère : la plus petite surface de capteur telle que t = t_visé",
+             "Une enceinte trop petite ne tient pas le délai, une enceinte trop grande laisse "
+             "entrer plus de chaleur. On teste 200 volumes et on garde le meilleur.", "simu"),
             ("Le diamètre est choisi sur des critères hydrauliques",
              "Son effet thermique est négligeable (rapport). Diamètres normalisés de 4 à "
              "22 mm ; on retient le plus petit qui respecte les contraintes.", "simu"),
@@ -142,7 +189,7 @@ ETAPES = [
              "Re ≤ 2300 (cohérent avec Nu = 3,66) et ΔP ≤ 10 kPa (petite pompe de "
              "circulation). Un seul serpentin de longueur L = S_froide/s.", "simu"),
             ("Vérification finale",
-             "Le temps est recalculé avec le couple (V_opt, D_opt) retenu.", "simu"),
+             "Le temps est recalculé avec le couple (V, D) retenu.", "simu"),
         ],
     ),
 ]

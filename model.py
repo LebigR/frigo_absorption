@@ -17,6 +17,7 @@ from dataclasses import dataclass, field, asdict
 import numpy as np
 
 NON_ATTEIGNABLE = "Non atteignable"
+DEJA_FROIDE = "Boissons déjà à T_f"
 
 
 # --------------------------------------------------------------------------- #
@@ -157,7 +158,9 @@ def calcul_frigo(T_tube, V_L, T_amb, T_c, D_mm, s_mm, c: Constantes) -> dict:
     T_eq = (UfSf * T_tube + KSp * T_amb) / G
     mc_enc = c.rho_air * c.c_air * V
     tau = mc_enc / G
-    if T_c > T_eq + 0.001:
+    if T_amb <= T_c:
+        t_c = 0.0                        # l'air est déjà assez froid
+    elif T_c > T_eq + 0.001:
         t_c = tau * math.log((T_amb - T_eq) / (T_c - T_eq))
     else:
         t_c = NON_ATTEIGNABLE
@@ -169,7 +172,7 @@ def calcul_frigo(T_tube, V_L, T_amb, T_c, D_mm, s_mm, c: Constantes) -> dict:
     verifs = [
         ("Température de fonctionnement atteignable", "T_c > T_eq", T_eq,
          T_c > T_eq, "T_c est atteinte",
-         "T_c ≤ T_eq : baisser T_tube ou remonter T_c"),
+         "T_c ≤ T_eq : il manque du froid, ou T_c est trop basse"),
         ("Tôle quasi isotherme (η ≈ 1)", "m·l < 0,3", ml, ml < 0.3,
          "la tôle est à la température des tubes (hypothèse du rapport)",
          "efficacité d'ailette à prendre en compte"),
@@ -222,9 +225,9 @@ def calcul_biere(N, V1_cL, T0, Tf, V_L, fr: dict, c: Constantes) -> dict:
                       t=t, t1=t1)
 
     if T0 <= Tf:
-        statut = "Boissons déjà à T_f"
+        statut = DEJA_FROIDE
     elif Tf <= Teq:
-        statut = "T_f inatteignable : T_eq ≥ T_f (baisser T_tube)"
+        statut = "T_f inatteignable : T_eq ≥ T_f (choisir une cible plus haute)"
     else:
         statut = "OK ✓"
 
@@ -282,6 +285,61 @@ def _temps_couple(N, C, h, S, G, ln_):
     return tau, (tau * ln_ / 3600 if ln_ is not None else None)
 
 
+def dimensionner_tubes(N, r, geo, kk, T_tube, t_vise, Tf, T0, T_amb, D_ref, s_mm,
+                       c: Constantes, k: ContraintesOptim) -> dict:
+    """Débit d'eau, choix du diamètre et vérification pour un volume retenu.
+
+    r : ligne du balayage (UfSf, KSp, S_f, h_int, h) ; kk : "alu" ou "verre".
+    """
+    C = geo["C"][kk]
+    NhS = N * r["h"] * geo["S"]
+    T_air0 = ((r["UfSf"] * T_tube + r["KSp"] * T_amb + NhS * T0)
+              / (r["UfSf"] + r["KSp"] + NhS))
+    phi_parois = r["UfSf"] * (T_air0 - T_tube)
+    phi_isol = U_isolant(c) * r["S_f"] * (T_amb - T_tube)
+    phi_max = phi_parois + phi_isol
+    mdot = phi_max / (k.cp_eau * k.dT_eau_max)
+    L = r["S_f"] / (s_mm / 1000)
+    m_fin = math.sqrt(r["h_int"] / (c.lambda_tole * c.e_tole))
+
+    def U_f_avec(D):
+        ml = m_fin * (s_mm - D) / 2000
+        eta = 1.0 if ml < 1e-6 else math.tanh(ml) / ml
+        _, R = resistance_eau(s_mm, D, c)
+        return 1 / (1 / (r["h_int"] * eta) + R)
+
+    table_D = []
+    for D in k.diametres:
+        Dm = D / 1000
+        Re = 4 * mdot / (math.pi * Dm * k.mu_eau)
+        dP = 128 * k.mu_eau * L * mdot / (math.pi * k.rho_eau * Dm ** 4)
+        ok = Re <= k.Re_max and dP <= k.dP_max and D < s_mm
+        table_D.append(dict(D=D, Re=Re, dP=dP, U_f=U_f_avec(D), valide=ok))
+    D_valides = [d["D"] for d in table_D if d["valide"]]
+    D_opt = min(D_valides) if D_valides else None
+
+    # Vérification avec (V retenu, D_opt)
+    D_ret = D_opt if D_opt is not None else D_ref
+    U_f2 = U_f_avec(D_ret)
+    UfSf2 = U_f2 * r["S_f"]
+    Teq2 = (UfSf2 * T_tube + r["KSp"] * T_amb) / (UfSf2 + r["KSp"])
+    conv2 = convection_biere(T0, Tf, Teq2, geo["H"], c)
+    tau2, t2 = _temps_couple(N, C, conv2["h"], geo["S"], UfSf2 + r["KSp"],
+                             conv2["ln"])
+    if t2 is None:
+        statut_verif = NON_ATTEIGNABLE
+    else:
+        statut_verif = "OK ✓" if t2 <= t_vise + 0.01 else "NON ✗ t > t_visé"
+    return dict(
+        NhS=NhS, T_air0=T_air0, phi_parois=phi_parois, phi_isol=phi_isol,
+        phi_max=phi_max, mdot=mdot, Qv=mdot * 3600 / k.rho_eau * 1000, L=L,
+        table_D=table_D, D_opt=D_opt, D_retenu=D_ret, U_f_Dopt=U_f2,
+        T_eq_Dopt=Teq2,
+        Re_opt=next((d["Re"] for d in table_D if d["D"] == D_opt), None),
+        dP_opt=next((d["dP"] for d in table_D if d["D"] == D_opt), None),
+        tau_verif=tau2, t_verif=t2, statut_verif=statut_verif)
+
+
 def calcul_optimisation(N, T_tube, t_vise, Tf, T0, V1_cL, T_amb, T_c,
                         D_ref, s_mm, c: Constantes,
                         k: ContraintesOptim = ContraintesOptim()) -> dict:
@@ -315,11 +373,9 @@ def calcul_optimisation(N, T_tube, t_vise, Tf, T0, V1_cL, T_amb, T_c,
             row[f"t_{kk}"] = t
         rows.append(row)
 
-    U_isol = U_isolant(c)
     out = {"V_min": V_min, "dV": dV, "dT_ref": dT_ref, "balayage": rows,
            "V_max": k.V_max}
     for kk in CONTENANTS:
-        C = geo["C"][kk]
         valides = [r["V"] for r in rows
                    if r[f"t_{kk}"] is not None and r[f"t_{kk}"] <= t_vise]
         V_opt = min(valides) if valides else None
@@ -329,47 +385,8 @@ def calcul_optimisation(N, T_tube, t_vise, Tf, T0, V1_cL, T_amb, T_c,
         t_Vopt = r[f"t_{kk}"] if V_opt is not None else None
         t_Vmax = rows[-1][f"t_{kk}"]
 
-        # Dimensionnement hydraulique au volume retenu
-        NhS = N * r["h"] * geo["S"]
-        T_air0 = ((r["UfSf"] * T_tube + r["KSp"] * T_amb + NhS * T0)
-                  / (r["UfSf"] + r["KSp"] + NhS))
-        phi_parois = r["UfSf"] * (T_air0 - T_tube)
-        phi_isol = U_isol * r["S_f"] * (T_amb - T_tube)
-        phi_max = phi_parois + phi_isol
-        mdot = phi_max / (k.cp_eau * k.dT_eau_max)
-        L = r["S_f"] / (s_mm / 1000)
-        m_fin = math.sqrt(r["h_int"] / (c.lambda_tole * c.e_tole))
-
-        table_D = []
-        for D in k.diametres:
-            Dm = D / 1000
-            Re = 4 * mdot / (math.pi * Dm * k.mu_eau)
-            dP = 128 * k.mu_eau * L * mdot / (math.pi * k.rho_eau * Dm ** 4)
-            ml = m_fin * (s_mm - D) / 2000
-            eta = 1.0 if ml < 1e-6 else math.tanh(ml) / ml
-            _, R = resistance_eau(s_mm, D, c)
-            U_f_D = 1 / (1 / (r["h_int"] * eta) + R)
-            ok = Re <= k.Re_max and dP <= k.dP_max and D < s_mm
-            table_D.append(dict(D=D, Re=Re, dP=dP, U_f=U_f_D, valide=ok))
-        D_valides = [d["D"] for d in table_D if d["valide"]]
-        D_opt = min(D_valides) if D_valides else None
-
-        # Vérification avec (V retenu, D_opt)
-        D_ret = D_opt if D_opt is not None else D_ref
-        l_ret = (s_mm - D_ret) / 2000
-        ml = m_fin * l_ret
-        eta = 1.0 if ml < 1e-6 else math.tanh(ml) / ml
-        _, R = resistance_eau(s_mm, D_ret, c)
-        U_f2 = 1 / (1 / (r["h_int"] * eta) + R)
-        UfSf2 = U_f2 * r["S_f"]
-        Teq2 = (UfSf2 * T_tube + r["KSp"] * T_amb) / (UfSf2 + r["KSp"])
-        conv2 = convection_biere(T0, Tf, Teq2, geo["H"], c)
-        tau2, t2 = _temps_couple(N, C, conv2["h"], geo["S"],
-                                 UfSf2 + r["KSp"], conv2["ln"])
-        if t2 is None:
-            statut_verif = NON_ATTEIGNABLE
-        else:
-            statut_verif = "OK ✓" if t2 <= t_vise + 0.01 else "NON ✗ t > t_visé"
+        hyd = dimensionner_tubes(N, r, geo, kk, T_tube, t_vise, Tf, T0, T_amb,
+                                 D_ref, s_mm, c, k)
 
         out[kk] = dict(
             V_opt=V_opt,
@@ -377,13 +394,7 @@ def calcul_optimisation(N, T_tube, t_vise, Tf, T0, V1_cL, T_amb, T_c,
             t_Vopt=t_Vopt, t_Vmax=t_Vmax,
             statut_volume=("OK ✓" if V_opt is not None else
                            "Non atteignable : allonger t_visé ou baisser T_tube"),
-            V_retenu=r["V"], NhS=NhS, T_air0=T_air0, phi_parois=phi_parois,
-            phi_isol=phi_isol, phi_max=phi_max, mdot=mdot,
-            Qv=mdot * 3600 / k.rho_eau * 1000, L=L, table_D=table_D,
-            D_opt=D_opt, D_retenu=D_ret, U_f_Dopt=U_f2, T_eq_Dopt=Teq2,
-            Re_opt=next((d["Re"] for d in table_D if d["D"] == D_opt), None),
-            dP_opt=next((d["dP"] for d in table_D if d["D"] == D_opt), None),
-            tau_verif=tau2, t_verif=t2, statut_verif=statut_verif,
+            V_retenu=r["V"], **hyd,
         )
     return out
 

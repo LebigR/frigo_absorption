@@ -53,10 +53,10 @@ def afficher():
     if ss.vue_active == VUE_3D:
         _maquette()
         st.caption("Le frigo de 95 L, son isolant, le pas des tubes et les canettes sont à "
-                   "l'échelle. Le four et le cycle à absorption sont schématiques.")
+                   "l'échelle. Le four et le frigo à gaz sont schématiques.")
     else:
         intro.afficher_schema()
-        st.caption("Schéma de principe : le cycle à absorption, le circuit d'eau et "
+        st.caption("Schéma de principe : le frigo à gaz, le circuit d'eau et "
                    "l'enceinte. Chaque organe est expliqué dans la 📖 Présentation.")
 
     if direct:

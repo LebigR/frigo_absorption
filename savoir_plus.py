@@ -25,8 +25,8 @@ PART_ETUDIANTS = """
 **Le modèle.** Nous avons choisi le système à étudier, les phénomènes à garder et ceux à
 négliger.
 
-**Les limites de l'étude.** Nous étudions le côté froid. Le cycle à absorption n'est pas
-modélisé : il impose la température de l'eau dans les tubes.
+**Les limites de l'étude.** Nous étudions les échanges thermiques, du soleil à la boisson.
+L'intérieur du frigo à gaz n'est pas modélisé : il est résumé par son rendement (COP).
 
 **Les hypothèses.** Boisson à température uniforme, rayonnement négligé, écoulement
 laminaire… Celles que le simulateur a ajoutées ensuite sont signalées par un ➕ dans l'écran
