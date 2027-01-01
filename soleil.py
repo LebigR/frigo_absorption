@@ -28,13 +28,13 @@ class ConstantesSolaires:
     G_peu: float = 425.0
     G_nuag: float = 170.0
     # Capteur à concentration : η = η₀ − U·(T_e − T_ext)/G
-    eta0: float = 0.648
+    eta0: float = 0.648          # η = 55, 53, 47 et 19 % pour les quatre niveaux, à 20 °C
     U_capt: float = 0.483        # W/(m²·K)
     T_e: float = 180.0           # °C, fluide à l'entrée du capteur (retour du générateur)
     qm: float = 0.005            # kg/s
     cp_fl: float = 2100.0        # J/(kg·K), huile thermique
     # Frigo à gaz
-    COP: float = 0.20
+    COP: float = 1.0             # choix du groupe : moyenne haute des machines à absorption
     T_tube_min: float = 2.0      # °C, régulation : l'eau des tubes ne doit pas geler
 
 
@@ -46,8 +46,8 @@ NIVEAUX = {
     "nuag": "☁️ Nuageux",
 }
 DEFAUT = "ens"
-SURFACE_DEFAUT = 0.4             # m² : 140 W au générateur par temps ensoleillé, soit la
-#                                  puissance d'un frigo à absorption de 95 L du commerce
+SURFACE_DEFAUT = 0.4             # m² : 138 W au générateur par temps ensoleillé, comme un frigo
+#                                  à absorption de 95 L du commerce (135 W)
 
 
 def nom(cle: str) -> str:

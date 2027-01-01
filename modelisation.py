@@ -10,6 +10,7 @@ from pathlib import Path
 import streamlit as st
 
 import intro
+from affichage import typo
 
 MAQUETTE = Path(__file__).with_name("maquette_3d.html")
 # Textes de la maquette en mode malvoyant
@@ -42,12 +43,12 @@ def contenu():
                   height=HAUTEUR + 160 if grand else HAUTEUR,
                   alt="Maquette 3D interactive du système : four solaire, frigo à gaz, circuit "
                       "d'eau et frigo avec les canettes. Le schéma 2D montre la même chose.")
-        st.caption("Le frigo de 95 L, son isolant, le pas des tubes et les canettes sont à "
-                   "l'échelle. Le four et le frigo à gaz sont schématiques.")
+        st.caption(typo("Le frigo de 95 L, son isolant, le pas des tubes et les canettes sont à "
+                   "l'échelle. Le four et le frigo à gaz sont schématiques."))
     else:
         intro.afficher_schema()
-        st.caption("Schéma de principe : le frigo à gaz, le circuit d'eau et "
-                   "l'enceinte. Chaque organe est expliqué dans la 📖 Présentation.")
+        st.caption(typo("Schéma de principe : le frigo à gaz, le circuit d'eau et "
+                   "l'enceinte. Chaque organe est expliqué dans la 📖 Présentation."))
 
 
 def afficher():

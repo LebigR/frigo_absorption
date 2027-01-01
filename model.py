@@ -58,7 +58,7 @@ class Constantes:
     Nu_tube: float = 3.66
     C_h: float = 1.42          # h_int = C_h·(ΔT/H)^(1/4)
     s_tubes: float = 80.0      # mm, pas entre deux tubes (valeur fixée :
-    #   U_f ≥ 95 % de h_int sur toute la plage de volumes)
+    #   U_f > 93 % de h_int pour tous les volumes et toutes les températures)
 
 
 @dataclass

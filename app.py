@@ -23,7 +23,7 @@ import mode_simple
 import modelisation
 import reglages
 import theme
-from affichage import barre_outils, html, interrupteur_malvoyant
+from affichage import barre_outils, html, interrupteur_malvoyant, typo
 
 ICI = Path(__file__).parent
 st.set_page_config(page_title="Simulateur frigo à absorption", page_icon="🍺", layout="wide")
@@ -57,8 +57,8 @@ module = mode_expert if ss.expert else mode_simple
 st.title(f"{r.B['emoji']} Simulateur — Frigo à absorption + four solaire", anchor=False)
 question, modes = st.columns([6, 4], vertical_alignment="center")
 with question:
-    html('<p class="sous-titre">Combien de temps faut-il pour refroidir une boisson, '
-         'seulement avec le soleil ?</p>')
+    html(typo('<p class="sous-titre">Combien de temps faut-il pour refroidir une boisson, '
+              'seulement avec le soleil ?</p>'))
 with modes, barre_outils():
     interrupteur_malvoyant()
     st.toggle("Mode expert", key="expert", on_change=reglages.changer_mode,
@@ -67,8 +67,8 @@ with modes, barre_outils():
 
 if ss.expert:
     mode_expert.barre_laterale()
-    html('<p class="seulement-mobile">Les réglages sont dans le panneau de gauche : ouvre-le '
-         'avec le bouton » en haut de l\'écran.</p>')
+    html(typo('<p class="seulement-mobile">Les réglages sont dans le panneau de gauche : '
+              'ouvre-le avec le bouton » en haut de l\'écran.</p>'))
 
 CONTENU = {reglages.BOISSON: module.onglet_boisson,
            reglages.SOLEIL: mode_expert.onglet_soleil,
@@ -85,8 +85,8 @@ for nom, onglet in zip(noms, st.tabs(noms, key="onglet", on_change="rerun")):
 if not ss.expert and ss.onglet != reglages.COMPRENDRE:
     st.space("small")
     gauche, droite = st.columns([5, 2], vertical_alignment="center")
-    gauche.markdown("Tu veux voir les équations, les coefficients et tous les réglages ? Ils "
-                    "sont dans le mode expert.")
+    gauche.markdown(typo("Tu veux voir les équations, les coefficients et tous les réglages ? "
+                         "Ils sont dans le mode expert."))
     droite.button("Passer en mode expert", on_click=reglages.ouvrir_mode, args=(True,),
                   width="stretch", icon=":material/science:")
 html(f'<p class="pied">{intro.PROJET}<br>Réalisé par {intro.AUTEURS.replace("**", "")}.</p>')

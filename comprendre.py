@@ -15,8 +15,10 @@ LEXIQUE = [
     ("Capteur (ou four solaire)", "une surface qui concentre les rayons du soleil pour "
                                   "chauffer un liquide."),
     ("Watt (W)", "l'unité de puissance. Une ampoule LED consomme environ 10 W."),
-    ("COP", "le froid produit pour la chaleur reçue. Avec un COP de 0,2, il faut 100 W de "
-            "chaleur pour faire 20 W de froid."),
+    ("COP", "le froid produit pour la chaleur reçue. Avec un COP de 1, 100 W de chaleur "
+            "donnent 100 W de froid."),
+    ("Rendement du capteur", "la part du soleil qui devient de la chaleur utile. C'est environ "
+                             "la moitié par beau temps et un cinquième sous les nuages."),
     ("Enceinte", "l'intérieur du frigo, là où l'on pose les boissons."),
     ("T_tube", "la température de l'eau froide qui circule dans les tubes, contre les parois "
                "du frigo."),
@@ -32,18 +34,19 @@ def _ligne(cle, titre, texte, bouton, action=None):
         gauche, droite = st.columns([5, 2], vertical_alignment="center")
         with gauche:
             st.subheader(titre, anchor=False)
-            st.markdown(texte)
+            st.markdown(typo(texte))
         return droite.button(bouton, on_click=action, width="stretch", key=f"ouvrir_{cle}")
 
 
 def onglet(r):
     st.header("Ce qu'il faut retenir", anchor=False)
-    st.markdown("""
+    st.markdown(typo("""
 - **Oui, le soleil suffit à refroidir des boissons.** Il faut quelques heures par beau temps.
 - **C'est l'air du frigo qui limite.** Quand il y a assez de soleil, un capteur plus grand ne
   fait plus gagner de temps.
-- **Les nuages changent tout.** Le même capteur ne suffit plus quand le ciel est couvert.
-""")
+- **Les nuages ralentissent tout.** Sous un ciel couvert, le même capteur est trop juste. S'il
+  fait 30 °C dehors, les boissons n'arrivent même plus à 6 °C.
+"""))
     st.space("small")
     st.header("Pour aller plus loin", anchor=False)
     _ligne("presentation", "La présentation",

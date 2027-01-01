@@ -10,8 +10,8 @@ PART_IA = """
 ### 🤖 La part de l'IA
 
 **Un modèle plus poussé.** Elle nous a permis d'aller plus loin que le calcul à la main :
-plusieurs boissons à la fois, canette ou bouteille, recherche du volume et du diamètre
-optimaux.
+plusieurs boissons à la fois, canette ou bouteille, recherche du capteur, du volume et du
+diamètre optimaux.
 
 **Un site accessible.** Elle a transformé notre tableau de calcul en site web. Tout le monde
 peut lancer la simulation, même sans connaître les équations.
@@ -66,10 +66,10 @@ C'est elle qui décide de tout ce qu'il y a à faire. La personne n'est plus qu'
 
 @st.dialog("ℹ️ En savoir plus : la part de l'IA dans ce projet", width="large")
 def dialog():
-    st.markdown(f"Projet réalisé par {intro.AUTEURS}, étudiants en GM4 à l'INSA "
-                "Strasbourg (2026-2027).")
-    st.markdown("Ce simulateur a été construit avec l'aide d'une intelligence "
-                "artificielle. Voici qui a fait quoi.")
+    st.markdown(typo(f"Projet réalisé par {intro.AUTEURS}, étudiants en GM4 à l'INSA "
+                "Strasbourg (2026-2027)."))
+    st.markdown(typo("Ce simulateur a été construit avec l'aide d'une intelligence "
+                "artificielle. Voici qui a fait quoi."))
     a, b = st.columns(2, gap="large")
     a.markdown(typo(PART_IA))
     b.markdown(typo(PART_ETUDIANTS))

@@ -1,7 +1,11 @@
 """
 Fenêtres « 🧮 Équations utilisées » : une par onglet (Boisson, Soleil, Frigo, Optimisation).
 """
+import re
+
 import streamlit as st
+
+from affichage import typo
 
 NOTE = ("📄 = équation du rapport · ➕ = ajout du simulateur. "
         "Unités SI dans les calculs (températures en K dans β).")
@@ -103,7 +107,7 @@ $$\Phi_{froid} = \Phi_{porte} + \Phi_{isol}
 SOLEIL = r"""
 ### 1. Du soleil à la chaleur : le capteur ➕
 Rayonnement direct $G$ (W/m²) sur une surface $S$. Le rendement baisse quand le capteur est
-beaucoup plus chaud que l'air extérieur :
+beaucoup plus chaud que l'air extérieur, ou quand le soleil est faible :
 
 $$\eta = \eta_0 - \frac{U\,(T_e - T_{ext})}{G}
 \qquad\qquad \boxed{\,Q_{gen} = \eta\,S\,G\,}$$
@@ -134,7 +138,7 @@ En régime établi (boissons froides, $T_{air} = T_{eq}$) :
 $$\boxed{\,K S_p\,(T_{ext} - T_{eq}) + U_{isol} S_f\,(T_{ext} - T_{tube}) = Q_{froid}
 \quad\text{avec}\quad T_{tube} \ge 2\ \text{°C}\,}$$
 
-- **Assez de soleil** : le frigo se règle à 2 °C (en dessous, l'eau gèlerait).
+- **Assez de soleil** : le frigo se règle à 2 °C (plus bas, l'eau risquerait de geler).
 - **Pas assez de soleil** : $T_{tube}$ remonte jusqu'à l'équilibre (résolution par dichotomie).
 
 ### 5. Quand le froid manque au démarrage ➕
@@ -151,7 +155,7 @@ Le frigo devient réglé quand les boissons passent par $T_1$, telle que $Q_{né
 $$\boxed{\,t = \underbrace{\tau_Q \ln\!\left(\frac{T_0 - T_{lim}}{T_1 - T_{lim}}\right)}_{\text{pleine puissance}}
 + \underbrace{\tau \ln\!\left(\frac{T_1 - T_{eq}}{T_f - T_{eq}}\right)}_{\text{frigo réglé}}\,}$$
 
-Si le froid suffit dès le départ, $T_1 = T_0$ et on retrouve la formule de l'onglet de la boisson.
+Si le froid suffit dès le départ, $T_1 = T_0$ et on retrouve la formule de l'onglet Ma boisson.
 """
 
 OPTIM_DEMARCHE = r"""
@@ -160,8 +164,8 @@ On cherche trois grandeurs : la **surface du capteur** $S$ et le **volume de l'e
 (étapes 2 à 4), puis le **diamètre des tubes** $D_{opt}$ (étapes 5 à 7).
 
 **Étape 1 : entrées.** Ensoleillement $G$, température extérieure $T_{ext}$, temps visé
-$t_{visé}$, nombre de boissons $N$, température cible $T_f$. Les autres données ($T_0$, $V_1$,
-$T_c$, $D$, $s$, constantes) sont reprises des autres onglets.
+$t_{visé}$, nombre de boissons $N$, température cible $T_f$. Les autres données viennent de la
+barre latérale ($T_0,\ V_1,\ T_c,\ D$) et de l'onglet Constantes ($s$ et les autres).
 
 **Étape 2 : bornes du volume.**
 $$V_{min} = \frac{N\,V_1}{\varphi_{max}}\;(\varphi_{max} = 50\ \%)
@@ -205,7 +209,8 @@ $(V,\ D_{opt})$ et on vérifie que $t \le t_{visé}$.
 
 def _md(texte):
     """Chaque bloc $$…$$ est mis sur ses propres lignes (sinon il n'est pas rendu)."""
-    import re
+    morceaux = re.split(r"(\$\$.+?\$\$|\$[^$]+\$)", texte, flags=re.S)
+    texte = "".join(x if x.startswith("$") else typo(x) for x in morceaux)
     texte = re.sub(r"\$\$(.+?)\$\$",
                    lambda m: "\n$$\n" + " ".join(m.group(1).split()) + "\n$$\n",
                    texte, flags=re.S)
@@ -213,16 +218,16 @@ def _md(texte):
 
 
 def _nb(x, d=0):
-    return f"{x:,.{d}f}".replace(",", " ").replace(".", ",")
+    return f"{x:,.{d}f}".replace(",", "\u00a0").replace(".", ",")
 
 
 @st.dialog("🧮 Équations utilisées — Boisson", width="large")
 def dialog_boisson(b, c):
     """b : boisson choisie (boissons.py) ; c : constantes utilisées par le modèle."""
     st.caption(NOTE)
-    st.markdown(f"{b['emoji']} **Propriétés utilisées pour {b['la']} :** "
-                f"ρ = {_nb(c.rho_b)} kg/m³, c_p = {_nb(c.cp_b)} J/(kg·K), "
-                f"λ_b = {_nb(c.lambda_b, 2)} W/(m·K).")
+    st.markdown(typo(f"{b['emoji']} **Propriétés utilisées pour {b['la']} :** "
+                     f"ρ = {_nb(c.rho_b)} kg/m³, c_p = {_nb(c.cp_b)} J/(kg·K), "
+                     f"λ_b = {_nb(c.lambda_b, 2)} W/(m·K)."))
     _md(BOISSON)
 
 
@@ -230,9 +235,9 @@ def dialog_boisson(b, c):
 def dialog_soleil(k):
     """k : constantes solaires utilisées (soleil.ConstantesSolaires)."""
     st.caption(NOTE)
-    st.markdown(f"**Valeurs utilisées :** η₀ = {_nb(k.eta0, 3)}, U = {_nb(k.U_capt, 3)} "
-                f"W/(m²·K), T_e = {_nb(k.T_e)} °C, q_m = {_nb(k.qm, 3)} kg/s, "
-                f"c_p = {_nb(k.cp_fl)} J/(kg·K), COP = {_nb(k.COP, 2)}.")
+    st.markdown(typo(f"**Valeurs utilisées :** η₀ = {_nb(k.eta0, 3)}, U = {_nb(k.U_capt, 3)} "
+                     f"W/(m²·K), T_e = {_nb(k.T_e)} °C, q_m = {_nb(k.qm, 3)} kg/s, "
+                     f"c_p = {_nb(k.cp_fl)} J/(kg·K), COP = {_nb(k.COP, 2)}."))
     _md(SOLEIL)
 
 
@@ -245,5 +250,5 @@ def dialog_frigo():
 @st.dialog("🧮 Équations utilisées — Optimisation", width="large")
 def dialog_optim():
     st.caption(NOTE + " L'optimisation réutilise toutes les équations des onglets "
-               "Boisson, Soleil et Frigo.")
+               "Ma boisson, Soleil et Frigo.")
     _md(OPTIM_DEMARCHE)

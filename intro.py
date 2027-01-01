@@ -269,8 +269,8 @@ L'ammoniac est beaucoup plus volatil que l'eau : sous l'effet de la chaleur **Q_
 **sépare de l'eau et se vaporise**. C'est la **désorption**.
 
 Les bulles de vapeur montent dans un tube étroit et entraînent le liquide avec elles, comme
-dans une cafetière italienne : c'est la **pompe à bulles**, qui fait circuler la solution sans
-moteur.
+dans une cafetière électrique à filtre : c'est la **pompe à bulles**, qui fait circuler la
+solution sans moteur.
 
 On obtient :
 - de la **vapeur d'ammoniac**, qui part vers le condenseur ;
@@ -307,14 +307,15 @@ Dans l'**évaporateur**, l'ammoniac **s'évapore dans l'hydrogène**. Pour chang
 besoin d'énergie : la **chaleur latente de vaporisation**. Il la prend au milieu qui l'entoure,
 ici **l'eau du circuit**.
 
-➡️ L'eau ressort **refroidie à T_tube** : c'est la **puissance frigorifique Q_froid**,
-c'est-à-dire tout ce qui intéresse nos bières.
+➡️ L'eau ressort **refroidie à T_tube**. La chaleur qu'elle a cédée chaque seconde est la
+**puissance frigorifique Q_froid** : c'est elle qui intéresse nos bières.
 
 L'efficacité du frigo se mesure par le **COP** :
 
-$$COP = \\frac{Q_{froid}}{Q_{gen}} \\approx 0{,}2$$
+$$COP = \\frac{Q_{froid}}{Q_{gen}} = 1$$
 
-C'est peu : 100 W de chaleur donnent environ 20 W de froid. Mais cette chaleur est
+Nous prenons un COP de 1 : 100 W de chaleur donnent 100 W de froid. C'est la moyenne haute des
+machines à absorption actuelles, un petit frigo à gaz fait moins. Et cette chaleur est
 **gratuite**, c'est celle du soleil.
 """,
     ),
@@ -391,7 +392,7 @@ détaillé : il est résumé par son COP.
 - ☀️ **Soleil** : froid disponible selon l'ensoleillement et température de l'eau T_tube.
 - ❄️ **Frigo** : température d'équilibre, coefficients d'échange, mise en froid, puissance.
 - 📚 **Constantes** : toutes les propriétés physiques, modifiables.
-- 🧮 **Équations utilisées** : dans chaque onglet, un bouton affiche les équations de la page.
+- 🧮 **Équations utilisées** : dans chaque onglet de calcul, un bouton affiche les équations.
 """,
     ),
 ]
@@ -503,7 +504,7 @@ def _etape(etape):
     with droite:
         if "actifs" in etape:
             afficher_schema(etape["actifs"], etape["cadre"])
-            st.caption("En couleur : ce que cette étape explique.")
+            st.caption(affichage.typo("En couleur : ce que cette étape explique."))
         else:
             afficher_blocs()
 
@@ -521,31 +522,31 @@ def _modes(etape):
     a, b = st.columns(2, gap="medium")
     with a, st.container(key="carte_simple", height="stretch"):
         st.header("🙂 Mode simple", anchor=False)
-        st.markdown("""
+        st.markdown(affichage.typo("""
 Pour découvrir, **sans rien connaître au sujet**.
 - Tu choisis la boisson, le nombre et la météo.
 - Tu vois ta boisson refroidir, heure par heure.
 - Tu peux chercher le matériel qu'il te faut pour être prêt à l'heure.
-""")
+"""))
         st.button("Ouvrir le mode simple", on_click=lancer_mode, args=(False,),
                   type="primary", width="stretch", key="ouvrir_simple")
     with b, st.container(key="carte_expert", height="stretch"):
         st.header("🔬 Mode expert", anchor=False)
-        st.markdown("""
+        st.markdown(affichage.typo("""
 Pour **comprendre et vérifier les calculs**.
 - Tu as accès à tous les réglages, jusqu'aux constantes physiques.
 - Tu vois les équations, les coefficients d'échange et les vérifications.
 - Tu as trois onglets en plus : Soleil, Frigo et Constantes.
-""")
+"""))
         st.button("Ouvrir le mode expert", on_click=lancer_mode, args=(True,),
                   width="stretch", key="ouvrir_expert")
-    st.markdown("""
+    st.markdown(affichage.typo("""
 - **Changer de mode :** interrupteur **Mode expert**, en haut du simulateur. Tes choix sont gardés.
 - **Tu vois mal ?** L'interrupteur **Mode malvoyant**, en haut de chaque page, agrandit les textes
   et renforce les contrastes. Il marche avec les deux modes.
 - **Les hypothèses que nous avons faites** sont dans l'onglet **📖 Comprendre** du simulateur, avec
   le bouton **📐 Voir les hypothèses**.
-""")
+"""))
     _detail(etape, "Ce que contient chaque onglet")
 
 

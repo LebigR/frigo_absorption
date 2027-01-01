@@ -14,7 +14,7 @@ import model as m
 import reglages
 import soleil
 from affichage import (COUL, GRIS, TIRET, afficher_verifs, court, fig_boisson, fr, graphique,
-                       style_fig, tableau, temps_ou_non, temps_txt, typo)
+                       style_fig, surface, tableau, temps_ou_non, temps_txt, typo)
 
 
 def etiquettes_soleil():
@@ -26,13 +26,13 @@ def etiquettes_soleil():
 def titre(texte, bouton, cle, ouvrir, *args):
     """Titre de l'onglet, avec le bouton qui ouvre ses équations."""
     t_col, e_col = st.columns([4, 1.4], vertical_alignment="center")
-    t_col.header(texte, anchor=False)
+    t_col.header(typo(texte), anchor=False)
     if e_col.button(bouton, key=cle, width="stretch"):
         ouvrir(*args)
 
 
 def section(texte):
-    st.subheader(texte, anchor=False)
+    st.subheader(typo(texte), anchor=False)
 
 
 # --------------------------------------------------------------------------- #
@@ -79,7 +79,7 @@ def barre_laterale():
                              "Frigo. Elle ne change presque pas le temps de refroidissement des "
                              "boissons.")
         st.number_input("Diamètre des tubes D (mm)", min_value=1.0, step=1.0, key="D_tube",
-                        format="%g", help="Pas entre tubes fixé à 80 mm (onglet Constantes).")
+                        format="%g", help="L'écart entre deux tubes est fixé à 80 mm (onglet Constantes).")
 
         section(boissons.etiquette(ss.boisson))
         st.slider("Nombre de boissons N", 1, 48, key="N")
@@ -114,23 +114,23 @@ def onglet_boisson(r):
           equations.dialog_boisson, B, r.C)
     if not biere["statut"].startswith("OK"):
         if biere["statut"] == m.DEJA_FROIDE or tube["regle"]:
-            st.error(biere["statut"])
+            st.error(typo(biere["statut"]))
         else:
-            st.error(f"{manque(r)} La boisson n'atteindra pas {fr(ss.Tf, 1)} °C."
+            st.error(typo(f"{manque(r)} La boisson n'atteindra pas {fr(ss.Tf, 1)} °C."
                      + (" Augmente la surface du capteur ou choisis un meilleur "
-                        "ensoleillement." if tube["atteignable"] else ""))
+                        "ensoleillement." if tube["atteignable"] else "")))
     elif not tube["regle"]:
-        st.warning(f"{manque(r)} La cible est atteinte, mais plus lentement.")
+        st.warning(typo(f"{manque(r)} La cible est atteinte, mais plus lentement."))
     elif r.demarrage_lent:
-        st.success(f"{soleil.NIVEAUX[ss.soleil]}, capteur de {fr(ss.S_capt)} m² : il manque du "
+        st.success(typo(f"{soleil.NIVEAUX[ss.soleil]}, capteur de {fr(ss.S_capt)} m² : il manque du "
                    f"froid au démarrage. L'eau des tubes met "
                    f"{temps_ou_non(refroid['alu']['t1'])} à descendre de "
                    f"{fr(r.T_tube_debut, 1)} °C à {fr(r.T_tube, 1)} °C, ce qui ralentit un peu "
-                   "le refroidissement.")
+                   "le refroidissement."))
     else:
-        st.success(f"{soleil.NIVEAUX[ss.soleil]}, capteur de {fr(ss.S_capt)} m² : il y a assez "
+        st.success(typo(f"{soleil.NIVEAUX[ss.soleil]}, capteur de {fr(ss.S_capt)} m² : il y a assez "
                    f"de froid pour garder l'eau des tubes à {fr(r.T_tube, 1)} °C du début à la "
-                   "fin.")
+                   "fin."))
 
     cols = st.columns(5)
     for i, k in enumerate(m.CONTENANTS):
@@ -140,19 +140,20 @@ def onglet_boisson(r):
                        else "Jamais",
                        help="Modèle couplé : N boissons + réchauffement de l'air")
         if isinstance(res["t1"], float):
-            cols[i].caption(f"Boisson seule (rapport) : {temps_txt(res['t1'])}")
+            cols[i].caption(typo(f"Boisson seule (rapport) : {temps_txt(res['t1'])}"))
     cols[2].metric("Tube froid T_tube", f"{fr(r.T_tube, 1)} °C",
                    help="Résultat, en régime établi : température de l'eau des tubes qui "
                         "équilibre le froid disponible et la chaleur à évacuer "
                         "(onglet Soleil).")
-    cols[2].caption(f"Air de l'enceinte : T_eq = {fr(biere['T_eq'], 1)} °C")
+    cols[2].caption(typo(f"Air de l'enceinte : T_eq = {fr(biere['T_eq'], 1)} °C"))
     cols[3].metric("Convection h", fr(biere["conv"]["h"]),
                    help="Coefficient de convection naturelle air / boisson")
-    cols[3].caption("W/(m²·K), air / boisson")
+    cols[3].caption(typo("W/(m²·K), air / boisson"))
     cols[4].metric("Nombre de Biot", fr(biere["Bi"], 3))
-    cols[4].caption(f"✅ Bi < 0,1 : température uniforme {B['dans']}"
-                    if biere["Bi"] < 0.1 else "❌ Bi ≥ 0,1 : modèle à revoir")
+    cols[4].caption(typo(f"✅ Bi < 0,1 : température uniforme {B['dans']}"
+                    if biere["Bi"] < 0.1 else "❌ Bi ≥ 0,1 : modèle à revoir"))
 
+    section(f"Température {B['du']} pendant le refroidissement")
     graphique(fig_boisson(r),
               "Température de la boisson en fonction du temps, pour les deux "
                         "contenants, avec la cible et la température d'équilibre.")
@@ -160,7 +161,7 @@ def onglet_boisson(r):
     with st.expander("Calculs intermédiaires"):
         g, cv, res = biere["geo"], biere["conv"], biere["res"]
         tableau([
-            ["Volume d'une boisson", "V₁", fr(g["V1"] * 1e6, 0) + " cm³", "", "V₁ (cL)/10⁵"],
+            ["Volume d'une boisson", "V₁", fr(g["V1"] * 1e6, 0), "cm³", "10·V₁ (cL)"],
             ["Hauteur du cylindre", "H", fr(g["H"], 4), "m", "H = 4·V₁/(π·D²)"],
             ["Surface d'échange", "S", fr(g["S"], 4), "m²", "S = 4·V₁/D + π·D²/2"],
             ["Température d'équilibre de l'air", "T_eq", fr(biere["T_eq"]), "°C", "onglet Frigo"],
@@ -170,7 +171,7 @@ def onglet_boisson(r):
             ["Température de film", "T_film", fr(cv["T_film"], 3), "°C", "T_ef + ΔT/2"],
             ["Coefficient de dilatation", "β", fr(cv["beta"], 5), "1/K", "1/T_film (K)"],
             ["Nombre de Rayleigh", "Ra", fr(cv["Ra"]), "–", "g·β·ΔT·H³/(ν·α)"],
-            ["Nombre de Nusselt", "Nu", fr(cv["Nu"], 3), "–", "Churchill & Chu"],
+            ["Nombre de Nusselt", "Nu", fr(cv["Nu"], 3), "–", "Churchill et Chu"],
             ["Coefficient de convection", "h", fr(cv["h"], 3), "W/(m²·K)", "Nu·λ_air/H"],
         ], ["Désignation", "Symbole", "Valeur", "Unité", "Formule"])
         tableau([
@@ -193,10 +194,10 @@ def onglet_soleil(r):
     ss, CS, capteur, tube, refroid = st.session_state, r.CS, r.capteur, r.tube, r.refroid
     titre("Du soleil au froid : température du tube T_tube", "🧮 Équations utilisées", "eq_s",
           equations.dialog_soleil, CS)
-    st.caption(f"{etiquettes_soleil()[ss.soleil]} · T_ext = {fr(ss.T_amb, 0)} °C · capteur de "
-               f"{fr(ss.S_capt)} m² (réglages de la barre latérale).")
+    st.caption(typo(f"{etiquettes_soleil()[ss.soleil]} · T_ext = {fr(ss.T_amb, 0)} °C · capteur de "
+               f"{fr(ss.S_capt)} m² (réglages de la barre latérale)."))
     if not tube["regle"]:
-        st.warning(manque(r))
+        st.warning(typo(manque(r)))
 
     cols = st.columns(3)
     cols[0].metric("Soleil reçu par le capteur", f"{fr(capteur['P_sol'], 0)} W", help="G × S")
@@ -204,19 +205,19 @@ def onglet_soleil(r):
                    help="η = η₀ − U·(T_e − T_ext)/G")
     cols[2].metric("Chaleur au générateur", f"{fr(capteur['Q_gen'], 0)} W",
                    help="Q_gen = η × G × S")
-    cols[2].caption(f"Fluide chaud : {fr(CS.T_e, 0)} → {fr(capteur['T_s'], 0)} °C")
+    cols[2].caption(typo(f"Fluide chaud : {fr(CS.T_e, 0)} → {fr(capteur['T_s'], 0)} °C"))
     cols = st.columns(3)
     cols[0].metric("Froid disponible", f"{fr(capteur['Q_froid'], 1)} W",
                    help=f"Q_froid = COP × Q_gen, avec COP = {fr(CS.COP)}")
     cols[1].metric("Froid nécessaire au démarrage", f"{fr(tube['besoin_debut'], 1)} W",
                    help=f"Pour garder l'eau des tubes à {fr(CS.T_tube_min, 1)} °C avec les "
                         "boissons encore tièdes : boissons, porte et isolant.")
-    cols[1].caption(f"puis {fr(tube['besoin_etabli'], 1)} W une fois les boissons froides")
+    cols[1].caption(typo(f"puis {fr(tube['besoin_etabli'], 1)} W une fois les boissons froides"))
     cols[2].metric("Tube froid T_tube", f"{fr(r.T_tube, 1)} °C",
                    help=f"Le frigo ne descend pas sous {fr(CS.T_tube_min, 1)} °C (l'eau "
-                        "gèlerait). S'il manque du froid, T_tube remonte.")
-    cols[2].caption(f"{fr(r.T_tube_debut, 1)} °C au démarrage"
-                    if refroid["alu"]["t1"] > 0 else "du début à la fin")
+                        "risquerait de geler). S'il manque du froid, T_tube remonte.")
+    cols[2].caption(typo(f"{fr(r.T_tube_debut, 1)} °C au démarrage"
+                    if refroid["alu"]["t1"] > 0 else "du début à la fin"))
 
     section("Froid disponible selon l'ensoleillement")
     niveaux = {cle: reglages.calcul_complet(cle, r.C, CS) for cle in soleil.NIVEAUX}
@@ -226,16 +227,19 @@ def onglet_soleil(r):
                 y=[x[0]["Q_froid"] for x in niveaux.values()], width=0.5,
                 marker=dict(color=[COUL["alu"] if cle == ss.soleil else "#8296ab"
                                    for cle in niveaux], cornerradius=4),
-                hovertemplate="%{y:.1f} W<extra></extra>")
-    fig.add_hline(y=tube["besoin_debut"], line=dict(color=GRIS, dash="dash", width=1.5),
-                  annotation_text=f"Nécessaire au démarrage : {fr(tube['besoin_debut'], 1)} W",
-                  annotation_position="top right")
-    fig.add_hline(y=tube["besoin_etabli"], line=dict(color=GRIS, dash="dot", width=1.5),
-                  annotation_text=f"Boissons froides : {fr(tube['besoin_etabli'], 1)} W",
-                  annotation_position="bottom right")
-    fig.update_layout(showlegend=False)
+                hovertemplate="%{y:.1f} W<extra></extra>", showlegend=False)
+    # les deux besoins sont nommés dans la légende : sur le graphique, les textes se
+    # chevaucheraient quand le froid disponible est grand
+    for cle, tirets, texte in (("besoin_debut", "dash", "Nécessaire au démarrage"),
+                               ("besoin_etabli", "dot", "Boissons froides")):
+        trait = dict(color=GRIS, dash=tirets, width=1.5)
+        fig.add_hline(y=tube[cle], line=trait)
+        fig.add_scatter(x=[None], y=[None], mode="lines", line=trait,
+                        name=f"{texte} : {fr(tube[cle], 1)} W")
     style_fig(fig, None, "Froid disponible (W)", 340)
-    fig.update_layout(hovermode="closest")
+    fig.update_layout(hovermode="closest", showlegend=True,
+                      legend=dict(itemclick=False, itemdoubleclick=False))
+    fig.update_traces(line_width=3 if ss.malvoyant else 1.5, selector=dict(type="scatter"))
     graphique(fig,
               "Froid disponible pour les quatre niveaux d'ensoleillement, comparé au "
                         "froid nécessaire. Les valeurs sont dans le tableau qui suit.")
@@ -246,10 +250,10 @@ def onglet_soleil(r):
              for cle, (cap, tub, ref) in niveaux.items()],
             ["Ensoleillement", "G (W/m²)", "η capteur", "Q_gen (W)", "Q_froid (W)",
              "T_tube (°C)", "Temps canette alu", "Temps bouteille verre"])
-    st.info("**Au-dessus du trait du haut**, plus de soleil ne refroidit pas plus vite : c'est "
+    st.info(typo("**Au-dessus du trait du haut**, plus de soleil ne refroidit pas plus vite : c'est "
             "l'air autour des boissons qui limite. **Entre les deux traits**, le démarrage est "
             "plus lent. **Sous le trait du bas**, le frigo ne tient plus "
-            f"{fr(CS.T_tube_min, 1)} °C.")
+            f"{fr(CS.T_tube_min, 1)} °C."))
 
     if refroid["alu"]["t1"] > 0:
         section("Température de l'eau des tubes pendant le refroidissement")
@@ -264,6 +268,12 @@ def onglet_soleil(r):
 
     with st.expander("Calculs intermédiaires"):
         a, v = refroid["alu"], refroid["verre"]
+        if a["t1"] == 0:
+            st.markdown(typo(
+                "Le froid suffit dès le départ : il n'y a pas de phase à pleine puissance. Le "
+                f"temps ({temps_ou_non(a['t'])} en canette, {temps_ou_non(v['t'])} en bouteille) "
+                "vient directement de la formule de l'onglet Ma boisson."))
+            return
 
         def phase(x):
             return temps_ou_non(x["t1"]) if np.isfinite(x["t1"]) else "tout le refroidissement"
@@ -284,16 +294,18 @@ def onglet_frigo(r):
     ss, frigo = st.session_state, r.frigo
     titre("Mise en froid de l'enceinte et coefficients d'échange", "🧮 Équations utilisées",
           "eq_f", equations.dialog_frigo)
-    st.caption(f"Enceinte cubique de {fr(ss.V, 0)} L (arête {fr(frigo['a'] * 100, 1)} cm) : "
-               "tôle alu 1 mm + tubes cuivre sur 5 faces, porte isolée PU 45 mm. "
-               f"Eau des tubes : T_tube = {fr(r.T_tube, 1)} °C (calculée dans l'onglet Soleil).")
+    st.caption(typo(
+        f"Enceinte cubique de {fr(ss.V, 0)} L (arête {fr(frigo['a'] * 100, 1)} cm) : tôle alu "
+        f"{court(r.C.e_tole * 1000)} mm + tubes cuivre sur 5 faces, porte isolée PU "
+        f"{court(r.C.e_isol * 1000)} mm. Eau des tubes : T_tube = {fr(r.T_tube, 1)} °C (calculée "
+        "dans l'onglet Soleil)."))
     if isinstance(frigo["t_c"], str):
-        st.error("T_c inatteignable : T_eq ≥ T_c (il manque du froid : plus de soleil ou de "
-                 "surface de capteur, ou remonter T_c)")
+        st.error(typo("T_c inatteignable : T_eq ≥ T_c. Il manque du froid : il faut plus de soleil, un "
+                 "capteur plus grand ou une T_c plus haute."))
 
     cols = st.columns(4)
     cols[0].metric("Température d'équilibre T_eq", f"{fr(frigo['T_eq'])} °C",
-                   help=f"Avec T_tube = {fr(r.T_tube, 1)} °C, calculé dans l'onglet Soleil")
+                   help=f"Avec T_tube = {fr(r.T_tube, 1)} °C, calculée dans l'onglet Soleil")
     cols[1].metric("Mise en froid T_ext → T_c",
                    f"{fr(frigo['t_c'] / 60)} min" if isinstance(frigo["t_c"], float)
                    else "Jamais")
@@ -306,9 +318,10 @@ def onglet_frigo(r):
     cols[1].metric("K porte isolée", fr(frigo["K"], 3))
     cols[2].metric("h_int air/paroi", fr(frigo["h_int"], 3))
     for c in cols[:3]:
-        c.caption("W/(m²·K)")
+        c.caption(typo("W/(m²·K)"))
     cols[3].metric("Constante de temps τ", f"{fr(frigo['tau'], 1)} s")
 
+    section("Température de l'air du frigo vide pendant la mise en froid")
     t, T = m.courbe_frigo(frigo)
     fig = go.Figure()
     fig.add_scatter(x=t, y=T, name="T air", line=dict(color=COUL["alu"], width=2.5),
@@ -323,9 +336,9 @@ def onglet_frigo(r):
     graphique(style_fig(fig, "Temps (min)", "Température de l'air (°C)"),
               "Température de l'air du frigo vide en fonction du temps, avec la "
                         "température visée et la température d'équilibre.")
-    st.info("Comme dans le rapport, seule l'inertie de l'air est prise en compte "
+    st.info(typo("Comme dans le rapport, seule l'inertie de l'air est prise en compte "
             "(pas celle des parois) : la mise en froid de l'enceinte vide est donc "
-            "très rapide. C'est une limite du modèle à mentionner.")
+            "très rapide. C'est une limite du modèle."))
 
     with st.expander("Calculs intermédiaires"):
         f = frigo
@@ -362,15 +375,15 @@ def onglet_optimisation(r):
     ss, C, CS = st.session_state, r.C, r.CS
     titre("Capteur, enceinte et tubes optimaux pour le temps visé", "🧮 Équations et démarche",
           "eq_o", equations.dialog_optim)
-    st.markdown("""
+    st.markdown(typo("""
 Pour refroidir les boissons dans le temps visé, on optimise **trois grandeurs** :
 1. ☀️ **La surface du capteur** : la plus petite qui fournit assez de froid.
 2. ❄️ **Le volume de l'enceinte** : celui qui demande le moins de froid. Trop petite, l'enceinte
    ne tient pas le délai ; trop grande, elle laisse entrer plus de chaleur.
 3. 💧 **Le diamètre des tubes** : le plus petit diamètre normalisé qui respecte les contraintes
    d'écoulement de l'eau.
-""")
-    st.caption("T₀, V₁, T_c et D (de départ) viennent de la barre latérale.")
+"""))
+    st.caption(typo("T₀, V₁, T_c et D (de départ) viennent de la barre latérale."))
     c = st.columns(3)
     c[0].selectbox("Ensoleillement", list(soleil.NIVEAUX), key="o_soleil",
                    format_func=etiquettes_soleil().get)
@@ -384,7 +397,7 @@ Pour refroidir les boissons dans le temps visé, on optimise **trois grandeurs**
                       format="%g",
                       help="Température à laquelle on veut boire la boisson, à atteindre "
                            "dans le temps visé.")
-    with st.expander("Contraintes et hypothèses d'optimisation"):
+    with st.expander("Contraintes d'optimisation"):
         c = st.columns(5)
         c[0].number_input("V_max (L)", min_value=10.0, step=10.0, key="k_V_max", format="%g",
                           help="Frigo américain, ex. Samsung RS68 : 634 L")
@@ -397,9 +410,9 @@ Pour refroidir les boissons dans le temps visé, on optimise **trois grandeurs**
         c[4].number_input("Re max", min_value=100.0, step=100.0, key="k_Re_max", format="%g")
 
     if ss.T0 <= ss.o_Tf:
-        st.info("Les boissons sont déjà à la bonne température. Choisis une température cible "
+        st.info(typo("Les boissons sont déjà à la bonne température. Choisis une température cible "
                 "T_f plus basse que la température initiale T₀ "
-                f"({court(ss.T0)} °C, dans la barre latérale).")
+                f"({court(ss.T0)} °C, dans la barre latérale)."))
         return
 
     K = reglages.contraintes()
@@ -408,8 +421,8 @@ Pour refroidir les boissons dans le temps visé, on optimise **trois grandeurs**
     opt = soleil.optimiser(ss.o_N, ss.o_t_vise, *communs, G_o, C, CS, K)
     soleil_ok = opt["eta"] > 0
     if not soleil_ok:
-        st.error("Trop peu de soleil : le capteur perd plus de chaleur qu'il n'en reçoit "
-                 f"à {fr(CS.T_e, 0)} °C. Aucune surface ne suffit.")
+        st.error(typo("Trop peu de soleil : le capteur perd plus de chaleur qu'il n'en reçoit "
+                 f"à {fr(CS.T_e, 0)} °C. Aucune surface ne suffit."))
 
     cols = st.columns(2)
     for i, k in enumerate(m.CONTENANTS):
@@ -418,15 +431,15 @@ Pour refroidir les boissons dans le temps visé, on optimise **trois grandeurs**
             section(m.NOMS_CONTENANTS[k])
             if not o["faisable"]:
                 if np.isfinite(o["t_mini"]):
-                    st.error(f"Impossible en {fr(ss.o_t_vise, 1)} h, même avec un très grand "
+                    st.error(typo(f"Impossible en {court(ss.o_t_vise)} h, même avec un très grand "
                              f"capteur. Il faut au moins **{m.format_h_min(o['t_mini'])}** : "
-                             "l'air autour des boissons limite l'échange.")
+                             "l'air autour des boissons limite l'échange."))
                 else:
-                    st.error(f"Cible trop froide : l'eau des tubes ne descend pas sous "
-                             f"{fr(CS.T_tube_min, 1)} °C.")
+                    st.error(typo(f"Cible trop froide : l'eau des tubes ne descend pas sous "
+                             f"{fr(CS.T_tube_min, 1)} °C."))
                 continue
             a, b, d = st.columns(3)
-            a.metric("☀️ Capteur", f"{fr(o['S'])} m²" if soleil_ok else "—",
+            a.metric("☀️ Capteur", f"{surface(o['S'])} m²" if soleil_ok else "—",
                      help="Surface du capteur, la plus petite possible : "
                           "S = froid à fournir / (COP·η·G)")
             b.metric("❄️ Enceinte", f"{fr(o['V_opt'], 0)} L",
@@ -457,26 +470,26 @@ Pour refroidir les boissons dans le temps visé, on optimise **trois grandeurs**
             S = soleil.surface(froid[k]["Q"], G_o, ss.o_T_ext, CS)
             fig.add_scatter(x=temps, y=S, name=m.NOMS_CONTENANTS[k],
                             line=dict(color=COUL[k], width=2.5, dash=TIRET[k]),
-                            hovertemplate="%{y:.2f} m²")
+                            hovertemplate="%{y:.3f} m²")
             if opt[k]["faisable"]:
                 fig.add_scatter(x=[ss.o_t_vise], y=[opt[k]["S"]], mode="markers",
                                 showlegend=False, hoverinfo="skip",
                                 marker=dict(color=COUL[k], size=11,
                                             line=dict(color="white", width=2)))
         fig.add_vline(x=ss.o_t_vise, line=dict(color=GRIS, dash="dash", width=1.5),
-                      annotation_text=f"Temps visé {fr(ss.o_t_vise, 1)} h",
+                      annotation_text=f"Temps visé {court(ss.o_t_vise)} h",
                       annotation_position="top right")
         fig.update_yaxes(rangemode="tozero")
         fig.update_xaxes(hoverformat=".1f", ticksuffix=" h")
         graphique(style_fig(fig, "Temps visé (h)", "Surface de capteur (m²)"),
               "Surface de capteur nécessaire en fonction du temps visé : plus le "
                             "délai est court, plus la surface est grande.")
-        st.info(f"{etiquettes_soleil()[ss.o_soleil]}. Plus on est pressé, plus il faut une grande "
+        st.info(typo(f"{etiquettes_soleil()[ss.o_soleil]}. Plus on est pressé, plus il faut une grande "
                 "enceinte et un grand capteur. À gauche des courbes, c'est impossible : l'air "
-                "autour des boissons limite l'échange, même avec un très grand capteur.")
+                "autour des boissons limite l'échange, même avec un très grand capteur."))
 
     if any(opt[k]["faisable"] for k in m.CONTENANTS):
-        section(f"Surface nécessaire en {fr(ss.o_t_vise, 1)} h selon l'ensoleillement")
+        section(f"Surface nécessaire en {court(ss.o_t_vise)} h selon l'ensoleillement")
         lignes = []
         for cle in soleil.NIVEAUX:
             g_ = soleil.irradiance(cle, CS)
@@ -484,7 +497,7 @@ Pour refroidir les boissons dans le temps visé, on optimise **trois grandeurs**
                     if opt[k]["faisable"] else None for k in m.CONTENANTS]
             lignes.append([soleil.NIVEAUX[cle], fr(g_, 0),
                            fr(soleil.rendement_capteur(g_, ss.o_T_ext, CS) * 100, 0) + " %",
-                           *["—" if s is None else fr(float(s)) if np.isfinite(s)
+                           *["—" if s is None else surface(float(s)) if np.isfinite(s)
                              else "Pas assez de soleil" for s in surf]])
         tableau(lignes, ["Ensoleillement", "G (W/m²)", "η capteur",
                          "Surface canette alu (m²)", "Surface bouteille verre (m²)"])
@@ -498,7 +511,7 @@ Pour refroidir les boissons dans le temps visé, on optimise **trois grandeurs**
                                                        opt[k]["S_V"], None),
                                 name=m.NOMS_CONTENANTS[k],
                                 line=dict(color=COUL[k], width=2.5, dash=TIRET[k]),
-                                hovertemplate="%{y:.2f} m²")
+                                hovertemplate="%{y:.3f} m²")
                 fig.add_scatter(x=[opt[k]["V_opt"]], y=[opt[k]["S"]], mode="markers",
                                 showlegend=False, hoverinfo="skip",
                                 marker=dict(color=COUL[k], size=11,
@@ -509,14 +522,14 @@ Pour refroidir les boissons dans le temps visé, on optimise **trois grandeurs**
                                       "Surface de capteur (m²)"),
               "Surface de capteur nécessaire en fonction du volume de "
                                 "l'enceinte.")
-            st.markdown(f"Un volume trop petit ne tient pas {fr(ss.o_t_vise, 1)} h, même avec "
+            st.markdown(typo(f"Un volume trop petit ne tient pas {court(ss.o_t_vise)} h, même avec "
                         f"l'eau à {fr(CS.T_tube_min, 1)} °C : la courbe commence au premier "
                         "volume qui convient. Au-delà, une enceinte plus grande laisse entrer "
-                        "plus de chaleur, donc demande plus de capteur.")
+                        "plus de chaleur, donc demande plus de capteur."))
 
         with st.expander("💧 Comment le diamètre des tubes est choisi"):
-            st.caption("Valide si Re ≤ Re_max et ΔP ≤ ΔP_max (et D < s). "
-                       "Re = 4·ṁ/(π·D·μ) ; ΔP = 128·μ·L·ṁ/(π·ρ·D⁴) (Hagen-Poiseuille).")
+            st.caption(typo("Valide si Re ≤ Re_max et ΔP ≤ ΔP_max (et D < s). "
+                       "Re = 4·ṁ/(π·D·μ) ; ΔP = 128·μ·L·ṁ/(π·ρ·D⁴) (Hagen-Poiseuille)."))
             faisables = [k for k in m.CONTENANTS if opt[k]["faisable"]]
             tables = [opt[k]["tubes"]["table_D"] for k in faisables]
             tableau([[ligne[0]["D"], *[x for d in ligne for x in (
@@ -587,9 +600,9 @@ def groupes(B):
             ("C_h", "Constante C_h de h_int", "Rapport : 1,42"),
             ("s_tubes", "Pas entre deux tubes s (mm)",
              "Valeur fixée à 80 mm (évaporateur tube-sur-tôle : 50 à 100 mm). "
-             "Avec s = 80 mm, U_f ≥ 95 % de h_int sur toute la plage de volumes "
-             "(paroi quasi isotherme) ; s entre 60 et 100 mm modifie le temps de "
-             "refroidissement de moins de 1 %."),
+             "Avec s = 80 mm, U_f reste à plus de 93 % de h_int pour tous les volumes "
+             "et toutes les températures extérieures (paroi quasi isotherme) ; s entre 60 et "
+             "100 mm modifie le temps de refroidissement de moins de 1 %."),
         ]),
     ]
 
@@ -602,41 +615,44 @@ PAS = {"qm": 0.001, "G_tres": 10.0, "G_ens": 10.0, "G_peu": 10.0, "G_nuag": 10.0
 GROUPES_SOLEIL = [
     ("☀️ Ensoleillement à Strasbourg (rayonnement direct, milieu de journée)", [
         (f"G_{cle}", f"{soleil.nom(cle)} (W/m²)", texte) for cle, texte in (
-            ("tres", "Moyenne du quart des journées les plus ensoleillées de l'été 2025"),
-            ("ens", "Moyenne du deuxième quart"),
-            ("peu", "Moyenne du troisième quart"),
-            ("nuag", "Moyenne du quart des journées les plus nuageuses"))
+            ("tres", "Été 2025 : moyenne des 25 % de journées les plus ensoleillées"),
+            ("ens", "Été 2025 : moyenne du deuxième quart des journées"),
+            ("peu", "Été 2025 : moyenne du troisième quart des journées"),
+            ("nuag", "Été 2025 : moyenne des 25 % de journées les plus nuageuses"))
     ]),
-    ("🔆 Capteur solaire (à confirmer)", [
+    ("🔆 Capteur solaire", [
         ("eta0", "Rendement optique η₀",
-         "Capteur cylindro-parabolique mesuré par Kalogirou et al. : 0,648"),
+         "0,648 : capteur cylindro-parabolique de 14,4 m² mesuré par Kalogirou et Panayiotou "
+         "(2013)"),
         ("U_capt", "Pertes du capteur U (W/(m²·K))",
          "Même essai : pente 0,483. Extrapolé au-delà des températures testées."),
         ("T_e", "Fluide à l'entrée du capteur T_e (°C)",
          "≈ température du générateur : 175 à 215 °C mesurés sur un frigo à gaz "
-         "(Najjaran et al.)"),
+         "(Najjaran et al., 2019)"),
         ("qm", "Débit du fluide chaud q_m (kg/s)",
-         "Choix : 10 à 15 K d'échauffement dans le capteur. Joue seulement sur T_s."),
+         "Choix : environ 13 K d'échauffement dans le capteur par temps ensoleillé. Joue "
+         "seulement sur T_s."),
         ("cp_fl", "c_p du fluide chaud (J/(kg·K))", "Huile thermique, ordre de grandeur"),
     ]),
-    ("🔥 Frigo à gaz (à confirmer)", [
+    ("🔥 Frigo à gaz", [
         ("COP", "COP du frigo à gaz",
-         "Froid produit / chaleur reçue. Mesuré entre 0,11 et 0,26 sur un frigo "
-         "NH₃–H₂O–H₂ (Najjaran et al.)"),
+         "Froid produit / chaleur reçue. Choix du groupe : 1, la moyenne haute des machines à "
+         "absorption actuelles. Mesuré entre 0,11 et 0,26 sur un petit frigo NH₃–H₂O–H₂ "
+         "(Najjaran et al., 2019)"),
         ("T_tube_min", "T_tube minimale (°C)",
-         "Réglage du frigo : 2 °C dans le rapport, pour que l'eau ne gèle pas"),
+         "Réglage du frigo : 2 °C, pour que l'eau des tubes ne gèle pas"),
     ]),
 ]
 
 
 def onglet_constantes(r):
     st.header("Constantes physiques (modifiables)", anchor=False)
-    st.caption("Toute modification est prise en compte immédiatement dans tous les "
+    st.caption(typo("Toute modification est prise en compte immédiatement dans tous les "
                "onglets. Le bouton « Réinitialiser » de la barre latérale remet aussi "
-               "ces valeurs par défaut.")
-    st.caption("Ensoleillement : données horaires d'Open-Meteo pour Strasbourg-Entzheim, "
-               "juin à août 2025 (moyenne de 9 h, 12 h et 15 h UTC), partagées en quatre "
-               "quarts, de la journée la plus ensoleillée à la plus nuageuse.")
+               "ces valeurs par défaut."))
+    st.caption(typo("Ensoleillement : données horaires d'Open-Meteo pour Strasbourg-Entzheim, "
+               "juin à août 2025 (moyenne de 9 h, 12 h et 15 h UTC), réparties en quatre "
+               "quarts, des journées les plus ensoleillées aux plus nuageuses."))
     for prefixe, liste in (("cs", GROUPES_SOLEIL), ("c", groupes(r.B))):
         for nom, items in liste:
             section(nom)
@@ -646,6 +662,6 @@ def onglet_constantes(r):
                                                  min_value=MINIMUM.get(cle),
                                                  step=PAS.get(cle),
                                                  help=source or None)
-    st.info("Les équations sont détaillées dans chaque onglet avec le bouton "
+    st.info(typo("Les équations sont détaillées dans chaque onglet de calcul avec le bouton "
             "**🧮 Équations utilisées**, et les hypothèses dans l'onglet "
-            "**📖 Comprendre**, avec le bouton **📐 Voir les hypothèses**.")
+            "**📖 Comprendre**, avec le bouton **📐 Voir les hypothèses**."))

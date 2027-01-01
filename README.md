@@ -32,7 +32,8 @@ temps ensoleillé à Strasbourg :
 | Bouteille en verre | **5 h 27** |
 
 Avec assez de soleil, l'eau des tubes reste à 2 °C et c'est l'air autour des boissons qui limite
-la vitesse : un capteur plus grand n'y change rien. Par temps nuageux, ce capteur ne suffit plus.
+la vitesse : un capteur plus grand n'y change rien. Par temps nuageux, ce capteur est trop juste :
+il faut 6 h 05 pour les canettes et 6 h 46 pour les bouteilles.
 
 ## Trois façons de l'utiliser
 
@@ -55,8 +56,10 @@ en haut de la page. Le site suit aussi le thème clair ou sombre du navigateur.
   des tubes
 - 📐 Les **hypothèses** et les **équations** utilisées
 
-L'intérieur du frigo à gaz n'est pas simulé : il est résumé par son rendement (COP = 0,2). Le COP
-et le rendement du capteur viennent de mesures publiées et restent à confirmer.
+L'intérieur du frigo à gaz n'est pas simulé : il est résumé par son rendement, COP = 1, la moyenne
+haute des machines à absorption actuelles (un petit frigo à gaz fait moins). Le rendement du four
+solaire dépend de la météo : 53 % par temps ensoleillé, 19 % sous les nuages. Ces valeurs se
+modifient en mode expert.
 
 ## Lancer le projet
 

@@ -114,7 +114,7 @@ def resultat(r):
             retard = t - t_plein
             if r.refroid[k]["t1"] == 0:
                 verdict("☀️", "Il y a assez de soleil.",
-                        "Un capteur solaire plus grand n'irait pas plus vite : c'est l'air du "
+                        "Avec un capteur plus grand, ça n'irait pas plus vite : c'est l'air du "
                         "frigo, lent à refroidir les boissons, qui fixe la durée.")
             elif retard < 300:
                 verdict("🌤️", "Le soleil est un peu juste au démarrage,",
@@ -131,8 +131,12 @@ def resultat(r):
         if r.tube["atteignable"]:
             reponse(f"{qui} {negation} pas à {degres(ss.Tf)}.", "Il manque du soleil", non=True)
             a.frise(r.refroid, k)
-            fin = degres(round(r.biere["T_eq"]))
-            pronom = "elles se stabilisent" if pluriel else "elle se stabilise"
+            T_fin = r.biere["T_eq"]
+            if abs(T_fin - ss.T0) < 0.5:          # ni refroidies, ni réchauffées
+                pronom, fin = "elles restent" if pluriel else "elle reste", degres(ss.T0)
+            else:
+                pronom = "elles se stabilisent" if pluriel else "elle se stabilise"
+                fin = degres(round(T_fin))
             if r.S_suffit <= 50:
                 verdict("☁️", f"Avec ce temps, {pronom} à {fin}.",
                         f"Il faudrait un capteur de {a.court(r.S_suffit, 2)} m² au lieu de "
@@ -166,7 +170,7 @@ def chaine(r):
         assez = "Ce n'est pas assez pour tes boissons."
     gauche.markdown(a.typo(
         "Le soleil chauffe un capteur (le four solaire). Cette chaleur fait marcher le frigo, "
-        f"sans électricité. Pour 100 W de soleil, il reste **{a.watts(part)} de froid**. Le reste "
+        f"sans électricité. Pour 100 W de soleil, on obtient **{a.watts(part)} de froid**. Le reste "
         f"repart en chaleur dans l'air. {assez}"))
     with droite:
         a.barres([
@@ -213,9 +217,9 @@ def onglet_optimisation(r):
                   args=(reglages.BOISSON,), icon=":material/edit:")
         st.select_slider(f"Dans combien de temps {'les' if pluriel else 'la'} veux-tu ?",
                          DELAIS, key="o_t_vise", format_func=lambda h: a.duree(h * 3600))
-        st.markdown("Le simulateur cherche trois choses : la plus petite **surface de "
-                    "capteur** possible, le **volume du frigo** et le **diamètre des tubes** "
-                    "qui vont avec.")
+        st.markdown(a.typo("Le simulateur cherche trois choses : la plus petite **surface de "
+                           "capteur** possible, le **volume du frigo** et le **diamètre des "
+                           "tubes** qui vont avec."))
 
     communs = (ss.Tf, ss.T0, ss.V1, ss.T_amb, ss.T_c, ss.D_tube, r.C.s_tubes)
     opt = soleil.optimiser(ss.N, ss.o_t_vise, *communs, r.capteur["G"], r.C, r.CS,
@@ -230,7 +234,7 @@ def onglet_optimisation(r):
                     "Trop froid", non=True)
             verdict("❄️", "L'eau qui refroidit le frigo reste à "
                     f"{degres(r.CS.T_tube_min)} au minimum,",
-                    "sinon elle gèlerait. Choisis une température voulue plus haute.")
+                    "sinon elle risquerait de geler. Choisis une température voulue plus haute.")
         elif not o["faisable"]:
             mini = o["t_mini"] * 3600
             possible = math.ceil(o["t_mini"] * 2 - 1e-9) / 2
@@ -266,6 +270,6 @@ def onglet_optimisation(r):
         with droite:
             a.barres([(soleil.NIVEAUX[c].split(" ", 1)[0], soleil.nom(c)
                        + (" (ton choix)" if c == ss.soleil else ""),
-                       f"{a.fr(S)}\u00a0m²" if np.isfinite(S) else "impossible", S,
+                       f"{a.surface(S)}\u00a0m²" if np.isfinite(S) else "impossible", S,
                        "soleil" if c == ss.soleil else "autre", c == ss.soleil)
                       for c, S in surfaces.items()], "Surface de capteur selon la météo")

@@ -39,7 +39,8 @@ body :not([data-testid="stIconMaterial"], .katex, .katex *, .js-plotly-plot *) {
 [data-testid="stCaptionContainer"] p { opacity: 1; }
 .stMarkdown p, .stMarkdown li { max-width: 66ch; }
 .js-plotly-plot text { fill: var(--encre) !important; fill-opacity: 1 !important; }
-.js-plotly-plot .shapelayer path { stroke: var(--encre) !important; }
+.js-plotly-plot .shapelayer path,
+.js-plotly-plot .legendlines path[style*="rgb(111, 130, 150)"] { stroke: var(--encre) !important; }
 
 /* contours épais */
 .stButton button, [data-testid="stButtonGroup"] [role="radiogroup"] button,

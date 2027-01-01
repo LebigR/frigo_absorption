@@ -28,26 +28,36 @@ POLICE_MALVOYANT = "Atkinson Hyperlegible Next, sans-serif"
 # --------------------------------------------------------------------------- #
 #  Nombres et durées                                                           #
 # --------------------------------------------------------------------------- #
+EXPOSANTS = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
 def fr(x, d=2):
-    """Nombre au format français (virgule décimale)."""
+    """Nombre au format français : virgule décimale, 7,31·10⁵ pour les très grands nombres."""
     if x is None or isinstance(x, str):
         return x if isinstance(x, str) else "—"
     if x != 0 and (abs(x) >= 1e5 or abs(x) < 1e-3):
         mant, exp = f"{x:.{d}e}".split("e")
-        return f"{mant.replace('.', ',')}·10^{int(exp)}"
-    return f"{x:,.{d}f}".replace(",", " ").replace(".", ",")
+        return f"{mant.replace('.', ',')}·10{str(int(exp)).translate(EXPOSANTS)}".replace("-", "−")
+    return f"{x:,.{d}f}".replace(",", "\u00a0").replace(".", ",").replace("-", "−")
 
 
 def typo(texte):
-    """Espaces insécables du français : « 5 h », « 6 °C » ou un « ? » ne se retrouvent
-    jamais seuls au début d'une ligne."""
+    """Espaces insécables du français : « 4 h 54 » et « 6 °C » ne sont jamais coupés, un
+    « ? » ne se retrouve jamais seul au début d'une ligne."""
     texte = re.sub(r" ([?!:;»%])", "\u00a0\\1", texte).replace("« ", "«\u00a0")
-    return re.sub(r"(\d) (?=(?:°C|W|m²|cm|mm|cL|L|h|min|\d{2})(?!\w))", "\\1\u00a0", texte)
+    texte = re.sub(r"(\d) (?=(?:°C|W|m²|cm|mm|m|cL|mL|L|h|min|s|K|g|kg|J|Pa|kPa)(?!\w))",
+                   "\\1\u00a0", texte)
+    return re.sub(r"(\d\u00a0h) (?=\d)", "\\1\u00a0", texte)
 
 
 def court(x, d=1):
     """Nombre sans décimale inutile : 13.0 → « 13 », 6.5 → « 6,5 »."""
     return fr(round(x, d), d).rstrip("0").rstrip(",") if d else fr(x, 0)
+
+
+def surface(S):
+    """Surface en m², avec trois décimales si elle est petite (0,043 plutôt que 0,04)."""
+    return fr(S, 3 if S < 0.0995 else 2)
 
 
 def watts(x):
@@ -100,16 +110,27 @@ def tableau(lignes, colonnes, alt=None):
         st.dataframe(df, hide_index=True, width="stretch", alt=alt)
 
 
+def _mesure(critere, val):
+    """Valeur obtenue, écrite dans la même unité que le critère."""
+    if "%" in critere:
+        return f"valeur = {fr(100 * val, 1)} %"
+    if "T_" in critere:
+        return f"{'T_eq' if 'T_eq' in critere else 'T_tube'} = {fr(val)} °C"
+    return f"valeur = {fr(val, 3 if abs(val) < 1 else 1)}"
+
+
 def afficher_verifs(verifs):
     """Résumé en une ligne ; le détail de chaque vérification est dans le volet."""
-    ok = sum(1 for v in verifs if v[3])
-    titre = (f"✅ {ok} hypothèses vérifiées sur {len(verifs)}" if ok == len(verifs)
-             else f"❌ {len(verifs) - ok} hypothèse(s) non vérifiée(s) sur {len(verifs)}")
-    with st.expander(titre, expanded=ok < len(verifs)):
+    n = sum(1 for v in verifs if not v[3])
+    s = "s" if n > 1 else ""
+    titre = (f"❌ {n} hypothèse{s} non vérifiée{s} sur {len(verifs)}" if n
+             else f"✅ {len(verifs)} hypothèses vérifiées sur {len(verifs)}")
+    with st.expander(titre, expanded=n > 0):
         for nom, critere, val, bon, msg_ok, msg_ko in verifs:
             msg = msg_ok if bon else msg_ko
-            st.markdown(f"{'✅' if bon else '❌'} **{nom}** ({critere}) : "
-                        f"valeur = {fr(val, 3)}" + (f" — {msg}" if msg else ""))
+            st.markdown(typo(f"{'✅' if bon else '❌'} **{nom}** ({critere}) : "
+                             f"{_mesure(critere, val)}."
+                             + (f" {msg[0].upper()}{msg[1:]}." if msg else "")))
 
 
 def style_fig(fig, x_titre, y_titre, hauteur=400):
@@ -284,7 +305,7 @@ def echelle(S_capteur, V_frigo, N, H_boisson, D_boisson):
                 f'</div><span>{nom}</span><b>{valeur}</b><small>{detail}</small></li>')
 
     html(f'<ul class="echelle" style="--m:{max(a, e, 14) / 100:.4f}">'
-         + figure(a, capteur, "Capteur solaire", f"{fr(S_capteur)}\u00a0m²",
+         + figure(a, capteur, "Capteur solaire", f"{surface(S_capteur)}\u00a0m²",
                   f"carré de {fr(a, 0)}\u00a0cm de côté")
          + figure(e, frigo, "Intérieur du frigo", f"{fr(V_frigo, 0)}\u00a0L",
                   f"cube de {fr(e, 0)}\u00a0cm de côté")

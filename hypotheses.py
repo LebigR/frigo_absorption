@@ -15,7 +15,7 @@ from affichage import typo
 ETAPES = [
     dict(
         titre="🍺 Refroidissement de la bière",
-        intro="Modèle « à constante localisée » : chaque bière est un bloc à température "
+        intro="Modèle « thermiquement mince » : chaque bière est un bloc à température "
               "uniforme qui échange avec l'air de l'enceinte par convection naturelle.",
         items=[
             ("Bière assimilée à de l'eau",
@@ -39,7 +39,9 @@ ETAPES = [
              "ν = 1,394·10⁻⁵ m²/s, α = 1,962·10⁻⁵ m²/s, λ_air = 0,0245 W/(m·K), "
              "Pr = 0,713. Faible variation entre 0 et 13 °C.", "rapport"),
             ("Rayonnement négligé (enceinte cloisonnée)",
-             "Bières et parois sont à des températures proches.", "rapport"),
+             "Hypothèse prudente : les parois froides refroidiraient aussi les boissons par "
+             "rayonnement. Le vrai temps serait plus court, surtout pour les bouteilles en "
+             "verre.", "rapport"),
             ("Seule la convection de l'air limite l'échange",
              "Sa résistance est très grande devant celles de la bière et du contenant.",
              "rapport"),
@@ -50,7 +52,7 @@ ETAPES = [
     dict(
         titre="☀️ Soleil, capteur et frigo à gaz",
         intro="Le soleil fixe la puissance de froid disponible, et donc la température T_tube "
-              "de l'eau des tubes : T_tube est un résultat, plus une donnée d'entrée.",
+              "de l'eau des tubes : T_tube est un résultat, pas une donnée d'entrée.",
         items=[
             ("Quatre niveaux d'ensoleillement à Strasbourg",
              "Très ensoleillé 780, ensoleillé 650, peu ensoleillé 425, nuageux 170 W/m². "
@@ -68,25 +70,31 @@ ETAPES = [
              "de 95 L du commerce (Dometic RM 8400 : 135 W). Valeur modifiable ; "
              "l'onglet Optimisation calcule la surface nécessaire.", "simu"),
             ("Rendement du capteur : η = η₀ − U·(T_e − T_ext)/G",
-             "η₀ = 0,648 et U = 0,483 W/(m²·K), mesurés sur un petit capteur "
-             "cylindro-parabolique (Kalogirou et al.). ⚠️ À confirmer : la droite est "
-             "prolongée au-delà des températures testées, surtout par temps nuageux.", "simu"),
+             "Il dépend de la météo : 55 % par temps très ensoleillé, 53 % ensoleillé, 47 % peu "
+             "ensoleillé et 19 % nuageux, à 20 °C dehors. η₀ = 0,648 et U = 0,483 W/(m²·K), "
+             "mesurés sur un capteur cylindro-parabolique de 14,4 m² (Kalogirou et Panayiotou, "
+             "2013). ⚠️ À confirmer : la droite est prolongée au-delà des températures "
+             "testées, surtout par temps nuageux.", "simu"),
             ("Fluide chaud à T_e = 180 °C à l'entrée du capteur",
              "C'est l'ordre de grandeur de la température du générateur d'un frigo à gaz "
-             "(175 à 215 °C mesurés). Pertes des tuyaux entre capteur et générateur "
+             "(175 à 215 °C mesurés par Najjaran et al., 2019). Pertes des tuyaux entre capteur et générateur "
              "négligées.", "simu"),
-            ("Frigo à gaz standard : COP = 0,20, constant",
-             "Mesuré entre 0,11 et 0,26 sur un frigo ammoniac-eau-hydrogène (Najjaran et "
-             "al.). ⚠️ Valeur provisoire, modifiable dans l'onglet Constantes.", "simu"),
+            ("COP du frigo = 1, constant",
+             "Choix du groupe : la moyenne haute des machines à absorption actuelles, 0,7 à 0,8 "
+             "en simple effet et 1,3 en double effet pour de grosses machines de climatisation "
+             "eau-bromure de lithium (Techniques de l'ingénieur, BE 9735). ⚠️ C'est moins avec "
+             "de l'ammoniac : environ 0,5 à 0,7 pour une machine ammoniac-eau (BE 9738), et 0,11 "
+             "à 0,26 mesurés sur un petit frigo ammoniac-eau-hydrogène (Najjaran et al., 2019). "
+             "Modifiable dans l'onglet Constantes.", "simu"),
             ("Le frigo se règle à T_tube = 2 °C quand il y a assez de soleil",
-             "C'est la valeur du rapport : en dessous, l'eau gèlerait dans les tubes. S'il "
-             "manque du froid, T_tube remonte jusqu'à équilibrer la chaleur qui entre.",
+             "Plus bas, l'eau risquerait de geler dans les tubes. S'il manque du froid, T_tube "
+             "remonte jusqu'à équilibrer la chaleur qui entre.",
              "simu"),
             ("Démarrage : pleine puissance tant que le froid manque",
              "Des boissons tièdes demandent plus de froid que des boissons froides. L'eau des "
              "tubes descend alors peu à peu jusqu'à 2 °C. ✅ Comparé à un calcul pas à pas "
-             "sur 324 cas : moins de 2 % d'écart si le froid suffit, 10 % au plus sinon.",
-             "simu"),
+             "sur 351 cas : moins de 2 % d'écart si le froid suffit, 7 % au plus s'il manque "
+             "au démarrage, 15 % au plus s'il manque jusqu'au bout.", "simu"),
         ],
     ),
     dict(
@@ -102,8 +110,8 @@ ETAPES = [
             ("Air de l'enceinte à température uniforme T",
              "Air bien mélangé par la convection naturelle.", "rapport"),
             ("Température de l'eau des tubes constante = T_tube",
-             "T_tube est calculée à partir du soleil (page précédente). Elle n'est plus chaude "
-             "qu'au démarrage, si le froid manque. Épaisseur du tube négligée (D_i = D_e = D).",
+             "T_tube est calculée à partir du soleil (volet précédent). L'eau est plus chaude au "
+             "démarrage si le froid manque. Épaisseur du tube négligée (D_i = D_e = D).",
              "rapport"),
             ("Tôle refroidie par conduction directe vers les tubes",
              "Entre deux tubes, la tôle se comporte comme une ailette de demi-largeur "
@@ -121,10 +129,10 @@ ETAPES = [
              "simu"),
             ("Porte : convection intérieure + conduction PU + convection extérieure",
              "1/K = 1/h_int + e_isol/λ_isol + 1/h_ext avec h_ext = 10 W/(m²·K), "
-             "d'où K ≈ 0,45 à 0,5 W/(m²·K).", "rapport"),
+             "d'où K ≈ 0,45 W/(m²·K) (environ 0,5 dans le rapport).", "rapport"),
             ("Pertes à travers l'isolant des 5 faces froides négligées",
              "Elles sont absorbées par les tubes sans réchauffer l'air. Le simulateur les "
-             "calcule seulement pour estimer la puissance froid.", "rapport"),
+             "calcule seulement pour estimer la puissance de froid.", "rapport"),
             ("Seule l'inertie de l'air compte pour la mise en froid",
              "Inertie de la tôle et des clayettes négligée, d'où une mise en froid très "
              "rapide de l'enceinte vide : c'est une limite du modèle.", "rapport"),
@@ -165,9 +173,10 @@ ETAPES = [
              "simu"),
             ("Pas d'ouverture de porte, bières sans contact avec les parois",
              "Pas d'apport d'air chaud ni de conduction par les clayettes.", "simu"),
-            ("Pas des tubes fixé à s = 80 mm",
-             "✅ U_f ≥ 95 % de h_int sur toute la plage de volumes. Faire varier s de 60 à "
-             "100 mm change le temps de moins de 1 %.", "simu"),
+            ("Écart entre les tubes (le pas) fixé à s = 80 mm",
+             "✅ U_f reste à plus de 93 % de h_int pour tous les volumes et toutes les "
+             "températures extérieures. Faire varier s de 60 à 100 mm change le temps de moins "
+             "de 1 %.", "simu"),
         ],
     ),
     dict(
@@ -189,8 +198,9 @@ ETAPES = [
              "Au démarrage, bières à T₀, plus le flux à travers l'isolant, avec un "
              "échauffement de l'eau ΔT_eau ≤ 1 K.", "simu"),
             ("Écoulement laminaire et perte de charge limitée",
-             "Re ≤ 2300 (cohérent avec Nu = 3,66) et ΔP ≤ 10 kPa (petite pompe de "
-             "circulation). Un seul serpentin de longueur L = S_froide/s.", "simu"),
+             "Re ≤ 2300 (cohérent avec Nu = 3,66) et ΔP ≤ 10 kPa. Un seul serpentin de longueur "
+             "L = S_froide/s. Une petite pompe fait circuler l'eau. Sa puissance hydraulique, "
+             "moins de 0,1 W pour 6 boissons, est négligée.", "simu"),
             ("Vérification finale",
              "Le temps est recalculé avec le couple (V, D) retenu.", "simu"),
         ],
@@ -202,14 +212,19 @@ BADGE = {"rapport": "📄 Rapport", "simu": "➕ Simulateur"}
 
 def essentiel():
     """Les cinq hypothèses qui comptent le plus, sans vocabulaire technique."""
-    cop = round(100 * st.session_state.cs_COP)
+    COP = st.session_state.cs_COP
+    froid = f"- **Pour 100 W de chaleur, le frigo produit {100 * COP:.0f} W de froid.**"
+    if abs(COP - 1) < 0.05:
+        froid += " C'est la moyenne haute des machines à absorption actuelles."
+    if COP > 0.26:
+        froid += " Un petit frigo à gaz mesuré en laboratoire en produit 11 à 26 W."
     st.markdown(typo(f"""
 - **La boisson a la même température partout**, du bord jusqu'au centre.
 - **Le soleil ne change pas** pendant le refroidissement : aucun nuage ne passe.
 - **On n'ouvre jamais la porte du frigo**, et les boissons ne touchent pas les parois.
-- **Seul l'air du frigo refroidit les boissons.** Le rayonnement est négligé.
-- **Le frigo transforme {cop} % de la chaleur reçue en froid.** C'est une valeur moyenne, encore à
-  confirmer.
+- **Seul l'air du frigo refroidit les boissons.** Le rayonnement est négligé ; en réalité, il
+  aiderait à refroidir.
+{froid}
 """))
 
 
@@ -226,9 +241,9 @@ def afficher():
 
     total = sum(len(e["items"]) for e in ETAPES)
     st.header(f"Toutes les hypothèses ({total})", anchor=False)
-    st.caption("📄 Rapport = hypothèse du rapport du groupe. ➕ Simulateur = hypothèse ajoutée "
+    st.caption(typo("📄 Rapport = hypothèse du rapport du groupe. ➕ Simulateur = hypothèse ajoutée "
                "par le simulateur. ✅ = hypothèse vérifiée par un calcul (détail dans le mode "
-               "expert).")
+               "expert)."))
     for etape in ETAPES:
         with st.expander(f"{etape['titre']} ({len(etape['items'])})"):
             st.markdown(typo(etape["intro"]))
